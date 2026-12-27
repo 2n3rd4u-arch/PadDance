@@ -1,6 +1,7 @@
 /* libA5sVideo.dylib: what iOS 10's H.264 and MPEG-4 decoder plug-ins call and iOS 6 does not have. device/build_video.py */
 #include <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>
+#include <unistd.h>
 #include <stdint.h>
 #include <string.h>
 #define X __attribute__((visibility("default")))
@@ -37,20 +38,9 @@ static void rate_control(uint8_t *o, const uint8_t *i) {   /* 0x2a0 -> 0x2c8 byt
         {0x118, 0x13c, 0x80}, {0x198, 0x1c0, 0x108} };
     for (unsigned k = 0; k < sizeof m / sizeof *m; k++) memcpy(o + m[k][1], i + m[k][0], m[k][2]);
 }
-/* The encoder reads whole blocks of 16 lines. A 1080-line picture whose memory ends at line 1080 sends it past the end, and the phone hangs: refuse it. */
-static int too_short(uint32_t id) {
-    static void *h; static void *(*lookup)(uint32_t), *(*base)(void *, size_t); static size_t (*all)(void *), (*row)(void *, size_t), (*rows)(void *, size_t), (*planes)(void *);
-    if (!h) {
-        h = dlopen("/System/Library/PrivateFrameworks/IOSurface.framework/IOSurface", RTLD_LAZY); lookup = dlsym(h, "IOSurfaceLookup"); base = dlsym(h, "IOSurfaceGetBaseAddressOfPlane"); all = dlsym(h, "IOSurfaceGetAllocSize");
-        row = dlsym(h, "IOSurfaceGetBytesPerRowOfPlane"); rows = dlsym(h, "IOSurfaceGetHeightOfPlane"); planes = dlsym(h, "IOSurfaceGetPlaneCount");
-    }
-    void *s = lookup(id); if (!s) return 1;
-    size_t n = planes(s), end = (all(s) + 4095) & ~4095u, luma = rows(s, 0); int bad = 0; void *(*b0)(void *) = dlsym(h, "IOSurfaceGetBaseAddress");
-    for (size_t p = 0; p < (n ? n : 1); p++) {
-        size_t lines = (luma + 15) & ~15u; if (p) lines = lines * rows(s, p) / luma + (lines * rows(s, p) % luma != 0);
-        if ((size_t)((char *)base(s, p) - (char *)b0(s)) + row(s, p) * lines > end) bad = 1;
-    }
-    CFRelease(s); return bad;
+/* 1080p hangs the whole phone, cause not known yet (a picture with all 1088 lines does it too): nothing above 720p gets to the driver. For tests: a file a5s-video-big (gone after a boot). */
+static int too_big(const uint8_t *size) {   /* width, height */
+    uint16_t w[2]; memcpy(w, size, 4); return ((w[0] + 15) >> 4) * ((w[1] + 15) >> 4) > 3600 && access("/private/var/tmp/a5s-video-big", F_OK);
 }
 typedef int (*call_t)(uint32_t, uint32_t, const void *, size_t, void *, size_t *);
 X int IOConnectCallStructMethod(uint32_t c, uint32_t sel, const void *in, size_t n, void *out, size_t *on) {
@@ -58,9 +48,9 @@ X int IOConnectCallStructMethod(uint32_t c, uint32_t sel, const void *in, size_t
     if (!real) real = (call_t)dlsym(dlopen("/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit", RTLD_LAZY), "IOConnectCallStructMethod");
     if (!((sel == 3 && n == 1592) || (sel == 6 && n == 16) || (sel == 7 && n == 1576)) || !dladdr(__builtin_return_address(0), &d) || !strstr(d.dli_fname, "/VideoEncoders/"))
         return real(c, sel, in, n, out, on);
-    if (sel == 3) { memcpy(b, i, 0xa8); rate_control(b + 0xa8, i + 0xa8); memcpy(b + 0x370, i + 0x348, 0x2f0); return real(c, 3, b, 1632, out, on); }   /* session settings */
-    if (sel == 6 && too_short(*(const uint32_t *)in)) return 0xe00002c2;
+    if (sel == 3) { memcpy(b, i, 0xa8); rate_control(b + 0xa8, i + 0xa8); memcpy(b + 0x370, i + 0x348, 0x2f0); if (too_big(b + 0x380)) return 0xe00002c2; return real(c, 3, b, 1632, out, on); }   /* session settings */
     if (sel == 6) { memcpy(b, i, 4); memcpy(b + 8, i + 4, 8); memcpy(b + 16, i + 12, 4); return real(c, 6, b, 24, out, on); }                             /* encode a picture */
+    if (too_big(i + 0x14)) return 0xe00002c2;
     memcpy(b, i, 0x278); rate_control(b + 0x278, i + 0x278); memcpy(b + 0x540, i + 0x518, 0x110);                                                        /* early start: gives the buffers' addresses back */
     int e = real(c, 7, b, 1616, r, &rn); if (!e && out && on) { if (*on > 0x120) *on = 0x120; memcpy(out, r, *on); }
     return e;
