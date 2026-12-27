@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""fwkeys.py BUILD IMAGE...: prints "IMAGE IVKEY" for the 5s (n51), from the public key list Legacy iOS Kit uses. No keys are kept in this repository."""
+import json, sys, urllib.request
+U = "https://raw.githubusercontent.com/LukeZGD/Legacy-iOS-Kit-Keys/033cbc09511de587e1ea4255e26662be543cbb51/iPhone6,1/%s/index.html"
+build, *images = sys.argv[1:]
+keys = json.load(urllib.request.urlopen(U % build, timeout=30))["keys"]
+for i in images:
+    k = [k["iv"] + k["key"] for k in keys if k["image"] == i and "n53" not in k["filename"]]
+    if not k or len(k[0]) != 96: sys.exit(f"no key for {i} in {build}")
+    print(i, k[0])

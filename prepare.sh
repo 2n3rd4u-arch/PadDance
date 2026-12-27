@@ -15,9 +15,9 @@ if [ "${1:-}" = ssh ]; then
 fi
 [ -s boot/keys.txt ] || { echo "missing boot/keys.txt, see the top of this script"; exit 1; }
 PY=venv/bin/python; REL=https://github.com/KiwiOnGit/Skeuse/releases/download/v1.2.9
-[ -s work/fw/n51_kernelcache.release.n51 ] && [ -s work/fw/n69_kernelcache.release.n69 ] || $PY tools/fetch.py work/fw
-[ -s release/skeuse-overlay.tar ] || curl -fL --retry 3 -o release/skeuse-overlay.tar $REL/skeuse-overlay.tar
-[ -s work/release/skeuse-kernel.delta ] || curl -fL --retry 3 -o work/release/skeuse-kernel.delta $REL/skeuse-kernel.delta
+[ -e work/fw/done ] || { $PY tools/fetch.py work/fw && touch work/fw/done; }
+[ -s release/skeuse-overlay.tar ] || { curl -fL --retry 3 -o release/overlay.part $REL/skeuse-overlay.tar && mv release/overlay.part release/skeuse-overlay.tar; }
+[ -s work/release/skeuse-kernel.delta ] || { curl -fL --retry 3 -o work/release/kernel.part $REL/skeuse-kernel.delta && mv work/release/kernel.part work/release/skeuse-kernel.delta; }
 $PY - <<'P'
 import pyimg4
 for n in ("n51", "n69"):

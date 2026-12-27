@@ -8,7 +8,7 @@ for tag,url,pat in(("n69",SE,r"kernelcache\.release\.n69$"),
                    ("n51",S5,r"(kernelcache|DeviceTree\.n51|iBSS.*RELEASE|iBEC.*RELEASE|BuildManifest)")):
     with RemoteZip(url) as z:
         for i in z.infolist():
-            if tag=="n51" and re.search("kernelcache|DeviceTree|iB[SE][SC]|\.dmg$",i.filename): print(tag,i.file_size,i.filename)
+            if tag=="n51" and re.search(r"kernelcache|DeviceTree|iB[SE][SC]|\.dmg$",i.filename): print(tag,i.file_size,i.filename)
             if re.search(pat,i.filename):
                 p=os.path.join(out,tag+"_"+os.path.basename(i.filename))
                 open(p,"wb").write(z.read(i)); print("saved",p,i.file_size)

@@ -1,125 +1,73 @@
 # iOS 6 on the iPhone 5s
 
-iOS 6.1.4 running natively on the iPhone 5s (iPhone6,1 / n51ap, A7), a phone that shipped with iOS 7.
+iOS 6.1.4 running natively on the iPhone 5s, a phone that shipped with iOS 7.
 
-It is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, which runs the 32-bit iOS 6.1.4 userland on a patched 64-bit iOS 10.2.1 kernel. Skeuse did the hard part; this repository holds the 5s port, its build scripts and an installer.
+[Русская версия](README.ru.md) · [Status in detail](docs/STATUS.md) · [How the port works](docs/PORT.md) · [Manual steps](docs/MANUAL.md)
 
-**По-русски:** порт iOS 6.1.4 на iPhone 5s на основе Skeuse. Загрузка привязанная: после каждого выключения нужен компьютер. Установка полностью стирает телефон.
+![Lock screen, home screen, Touch ID setup and Safari on the phone](docs/img/screens.webp)
 
-## Read this first
+This is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, which runs the 32-bit iOS 6.1.4 on a patched 64-bit iOS 10.2.1 kernel. Skeuse did the hard part; here are the 5s port and an installer.
 
-- **Installing erases the whole phone**: iOS, all data, the partition table. Going back means a full restore.
-- **Tethered.** Every cold boot needs a Linux computer and DFU mode.
-- **Only iPhone6,1 (n51ap).** The scripts refuse other models. iPhone6,2 is untested.
-- **Weak security.** There is no working SEP, so keychain items are only obfuscated. Code signing checks are turned off. Do not keep real accounts or private data on it.
-- Tested on one phone. No warranty.
+> [!WARNING]
+> - **Installing erases the whole phone.** Going back means a full restore to the latest iOS 12.
+> - **Tethered:** after every power-off the phone needs this computer to start.
+> - **Only iPhone6,1** (A1453, A1533). Other models are refused.
+> - **Weak security:** code signing checks are off and the keychain is only obfuscated. No real accounts or private data.
+> - Tested on one phone. No warranty.
 
-## Status
+## Install
 
-| Part | State |
+You need Linux on a 64-bit Intel or AMD computer, 30 GB of free space on a Linux file system, and a USB cable.
+
+```sh
+git clone https://github.com/RosemGuy/ios6-iphone5s
+cd ios6-iphone5s
+./ios6 check      # tells you which packages are missing
+./ios6 setup      # downloads 5.7 GB from Apple and builds; no phone needed
+./ios6 install    # ERASES THE PHONE, guides you through DFU mode
+```
+
+`setup` can be stopped and started again; finished steps are kept. `install` first reads the storage without writing, stops at anything unknown, and asks before it erases.
+
+After every power-off:
+
+```sh
+./ios6 boot
+```
+
+Apps (32-bit, for iOS 6 or older, not encrypted by the App Store), with the phone running and connected:
+
+```sh
+./ios6 app APP.ipa
+```
+
+`./ios6` alone shows a menu.
+
+## What works
+
+| | |
 | --- | --- |
-| Boot from flash, tethered | works |
-| Display | works, correct colours at 640x1136 |
-| 32-bit programs with 4K pages | works |
-| Audio | works, microphone too |
-| Processor speed | full 1.3 GHz when needed. Before `device/a5s_clock.c` it stayed near 300 MHz whenever something moved on the screen |
-| Wi-Fi | works, also after a reboot |
-| Bluetooth | works, no sound over Bluetooth yet |
-| Touch | works; dying after a screen lock is fixed, long use not tested |
-| Location | not ported |
-| GPU acceleration | works: the screen and OpenGL ES 2.0 run on Apple's native A7 driver (`device/`); games not tested |
-| Installing IPAs | works over USB: `./install-ipa.sh APP.ipa` (32-bit, iOS 6 or older, not App Store encrypted) |
-| Camera | front works (preview and photos); rear takes 8 MP frames and focuses, records 720p at 24 pictures/s with sound; no flash or torch |
-| Touch ID | works: a finger can be enrolled and unlocks the phone (few tries so far); fingers survive a reboot. Enrolling is moody: it needs sharp pictures (clean button, clean finger) |
-| Safari | iOS 10's WebKit draws the pages (Skeuse). Google, Wikipedia and GitHub open, scroll and follow links; sites that need newer JavaScript stay blank, YouTube among them (`Unexpected token '.'`) |
-| Video decoding | works in hardware: H.264 on the A7's own decoder, 1080p at about 97 pictures/s (12.8 in software), output identical to ffmpeg's; MPEG-4 at 720p 91 pictures/s |
-| Video encoding | hardware H.264: 720p at 74 pictures/s, 48 dB at 8 Mbit/s. **1080p hangs the phone**, cause not known, so anything above 720p is refused; Camera records 720p video with the rear camera |
-| Cellular | partly: the modem starts by itself, reads the SIM and stays registered (watched for 5 minutes; in an earlier run it fell to "emergency calls only"). Outgoing calls ring at the other side and the phone sees them end (`device/calls`); this needs a phone activated by Apple. Sound, incoming calls, SMS and mobile internet not tested |
-| Everything else (sensors) | not tested |
+| ✅ Works | display, touch, GPU, sound and microphone, Wi-Fi, app installs, hardware video decoding, front camera |
+| 🟡 With limits | Touch ID (enrolling is moody), rear camera (video up to 720p, no flash), Safari (no YouTube or other sites with very new JavaScript), Bluetooth (no sound), cellular (outgoing calls ring at the other side, no sound in calls yet) |
+| ❌ Not yet | incoming calls, SMS, location, starting without a computer |
+| ❔ Not tested | mobile internet, motion sensors, games |
 
-## What the 5s needed
+Numbers and details: [docs/STATUS.md](docs/STATUS.md). Touch ID and cellular need extra steps after the installation, with files Apple signs for your phone: [docs/PORT.md](docs/PORT.md).
 
-- **4K pages.** iOS 10.2.1 gives 32-bit programs 16K pages on this phone and the iOS 6 dyld fails with `mmap() error 22`. The boot-args `radar_20804515=0 -use_hwpagesize` bring back 4K, so Skeuse's 16K workarounds are dropped or undone (`tools/make_n51.py`, `tools/cache_4k_5s.py`).
-- **Kernel patches moved from the SE kernel** one changed cluster at a time and checked against the surrounding code (`tools/port_fine.py`), then every pointer and branch they add is audited (`tools/audit_refs.py`).
-- **Key store.** `tools/make_nosep.py` answers AppleKeyStore calls with Skeuse's stub, as iOS 6 has no keybag the SEP would accept. Calls with 0x100 added go to the real key store: `device/a5s_keybag.c` uses that to give the SEP the keybag Touch ID needs.
-- **Wi-Fi loader sandbox.** Apple's `wifiFirmwareLoaderLegacy` locks itself into iOS 10's sandbox, which here can refuse to open the firmware file. The build removes that step.
-- **App installs.** `device/a5s_install.c` reads the identifier and entitlements from an app's own signature when Apple's check refuses it. `device/a5s_lockbot.c` fixes USB services: on the iOS 10 kernel `lockbot` could not become root again after starting the first one.
-- **Camera.** `device/build_camera.py` turns Skeuse's SE plugin into a 5s one: ISP firmware `adc-athena`, tuning files and sensor modes from the 5s's own iOS 10.2.1.
-- **Video.** `device/build_video.py` takes iOS 10.2.1's own 32-bit H.264 and MPEG-4 decoder plug-ins out of its cache and puts a front door at the names iOS 6 loads; Skeuse's software decoder stays as the fallback (create `/private/var/tmp/a5s-video-off` to force it). Check: `tools/vdpack.py` + `probe/vdtest.c` compare every picture with ffmpeg.
-- **Safari.** `device/build_web.py` patches and builds Skeuse's page engine and TLS helper: scrolling that moves the page, inertia, no white flashes, cookies and all headers, modern TLS ciphers, and a CoreGraphics bug that ended the engine on new variable fonts. `device/a5s_safari.c` is the part inside MobileSafari: finished progress bar, tabs that come back when the engine dies. iOS 10's colour profiles are added, as Google's pages need the grey ones. Checks: `probe/webtest.c`, `probe/swipe.c`.
-- **Cellular, in progress.** The modem has no firmware of its own; iOS loads it on every start, signed by Apple for that one modem. `device/a5s_bbload.c` reads what is needed for the signature, `tools/get_bb.py` requests it (sends the ECID and the modem's serial number to Apple), iOS 10's CommCenter then runs the modem. `tools/carrier_bundle.py` adds networks Apple has no settings for.
-- **Touch ID, in progress.** The SEP only starts firmware that Apple signed for that very chip, and only if its own log (ART) knows the ticket or the ticket holds the SEP's current nonce. First time: `./boot-ios6.sh full` saves the nonce, `./get-sep.sh ECID $(cat boot/sep-nonce.txt)` requests the iOS 10.3.3 ticket (sends the ECID to Apple), then on the phone `seputil --restore` with `boot/sep-restore.img4` in the same boot. After that the SEP knows the ticket and `device/a5s_sepstart.sh` starts it on every boot. `tools/enroll_report.py` shows what an enrollment did. A refused ticket panics the phone. `seputil --preflight --restore` is NOT a dry run.
-- **Writable flash from a ramdisk.** The iOS 12 storage driver enables writes only with `nand-enable-reformat` set. Without it the first write panics the kernel.
-- **usbmuxd** hides a device that has no lockdownd; `usb-ssh.sh` runs it with `--no-preflight`.
+## If something goes wrong
 
-## Requirements
+- **No DFU mode:** the screen must stay black. Try a USB-A port without a hub, and another cable.
+- **"iBEC did not come up" or no SSH:** replug the cable, enter DFU mode again and repeat the command.
+- **A setup step failed:** the reason is in `work/logs/`. Fix it and run `./ios6 setup` again.
+- **Back to iOS 12:** restore with Finder, iTunes or [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit).
 
-- x86_64 Linux, about 30 GB free, `python3`, `libimobiledevice` tools (`iproxy`), `usbmuxd`
-- [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) in `~/Legacy-iOS-Kit` (or set `KIT=`): it provides gaster, irecovery, img4, iBoot64Patcher and sshpass
-- Python packages in `venv/`: `pyimg4 remotezip numpy capstone unicorn`, plus whatever Skeuse's tools ask for
-- Only for the display test ramdisk: Theos with an armv7s toolchain, `arm-none-eabi-gcc`
-
-No Apple files are included. The scripts work on firmware you download from Apple.
-
-## Build
-
-```sh
-git clone https://github.com/KiwiOnGit/Skeuse third_party/Skeuse
-git -C third_party/Skeuse checkout d1459a9
-python3 -m venv venv && venv/bin/pip install pyimg4 remotezip numpy capstone unicorn
-```
-
-1. Put these in `ipsw/`: `iPhone5,1_6.1.4_10B350.ipsw`, `iPhone6,1_10.2.1_14D27.ipsw`, `iPhone8,4_10.2.1_14D27.ipsw`.
-2. Create `boot/keys.txt` with the 5s 10.2.1 iBSS and iBEC keys (format at the top of `prepare.sh`).
-3. Run:
-
-```sh
-./prepare.sh
-./build-iboot.sh
-./build-kernel.sh
-./build-rootfs.sh
-```
-
-4. Have Legacy iOS Kit build its SSH ramdisk for the 5s with iOS 12.0 (16A366), then point the script at the folder with the results: `./prepare.sh ssh ~/Legacy-iOS-Kit/tmpXXXX`
-
-## Install (erases the phone)
-
-Each step starts from DFU: hold Power+Home for 10 s, release Power, keep Home about 10 s more. If gaster asks, replug the cable.
-
-```sh
-./boot-ssh.sh check && ./disk-check.sh        # read-only
-```
-
-The report must show one GPT with a single APFS container and "primary and backup agree". Only then accept it:
-
-```sh
-echo "checked" > work/flash/CHECK_OK
-./boot-ssh.sh install && ./flash-ios6.sh      # new partition table, reboots
-./boot-ssh.sh install && ./flash-ios6.sh      # DFU again: formats and writes iOS 6
-```
-
-`./usb-ssh.sh undo` puts the normal usbmuxd back afterwards.
-
-## Boot
-
-```sh
-./boot-ios6.sh full
-```
-
-`./boot-ios6.sh screen` runs a display test from RAM and leaves the flash alone. Its ramdisk (`build-ramdisk.sh`) needs the decrypted iOS 6.1.4 restore ramdisk and a bash from an SSH ramdisk, which `prepare.sh` does not set up.
-
-## Install apps
-
-```sh
-./install-ipa.sh APP.ipa
-```
-
-The phone must be booted and connected over USB. Apps bought in the App Store are encrypted and will not install.
+For an [issue](https://github.com/RosemGuy/ios6-iphone5s/issues), add the log, but remove your ECID, serial number and phone number first.
 
 ## Credits
 
 - [KiwiOnGit/Skeuse](https://github.com/KiwiOnGit/Skeuse): the original port, kernel patches, overlay and tools
 - [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) and the authors of the tools it bundles
+- [Theos SDKs](https://github.com/theos/sdks) and [L1ghtmann's iOS toolchain](https://github.com/L1ghtmann/llvm-project)
 - 5s port by RosemaryDude, written with Claude Code
 
-GPL-2.0, like Skeuse. Not affiliated with Apple.
+No Apple files are included; the scripts download them from Apple. GPL-2.0, like Skeuse. Not affiliated with Apple.

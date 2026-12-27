@@ -1,7 +1,7 @@
 #!/bin/bash
 # device/build_touchid.sh IOS10_ROOT OUT: Touch ID for iOS 6 on the 5s, built on Linux (Skeuse's tools/touchid/build_touchid.sh needs macOS).
 # Skeuse's sources are used as they are; the Apple parts (biometrickitd, AppleMesaLib) come from the iOS 10.2.1 root you extracted.
-set -e; cd "$(dirname "$0")/.."; I=$(realpath "$1"); mkdir -p "$2"; O=$(realpath "$2"); T=third_party/Skeuse/tools/touchid; B=~/theos/toolchain/linux/iphone/bin; SDK=$(ls -d ~/theos/sdks/iPhoneOS*.sdk | head -1)
+set -e; cd "$(dirname "$0")/.."; I=$(realpath "$1"); mkdir -p "$2"; O=$(realpath "$2"); T=third_party/Skeuse/tools/touchid; B=${THEOS:-$HOME/theos}/toolchain/linux/iphone/bin; SDK=$(ls -d "${THEOS:-$HOME/theos}"/sdks/iPhoneOS*.sdk | head -1)
 R="python3 -I third_party/Skeuse/tools/ondevice/macho64_relink.py"; D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 b64(){ "$B/clang" -target arm64-apple-ios10.0 -O1 -w -c "$1" -o "$D/o.o"; local out=$2; shift 2; "$B/ld" -arch arm64 -ios_version_min 10.0 -e _main -o "$out" "$D/o.o" "$@"; }
 # On this sensor a broken-off enrollment arrives only as status 67 (failed) or 68 (timed out), so the Settings page waited for ever: tell it.
