@@ -92,6 +92,15 @@ print("camera: 5s ISP firmware, sensor files and plugin")
 put(f"{LD}/com.a5s.glcd.plist", open("device/com.a5s.glcd.plist", "rb").read())
 put(f"{LD}/com.a5s.clock.plist", open("device/com.a5s.clock.plist", "rb").read()); put("usr/libexec/a5s_clock", open("work/device/a5s_clock", "rb").read(), 0o755); print("processor clock: goes by the load")
 p = f"{LD}/com.apple.backboardd.plist"; d = plistlib.load(open(S(p), "rb")); d["EnvironmentVariables"].update(CA_NO_ACCEL="0", CA_ENABLE_OGL="1"); put(p, plistlib.dumps(d)); print("backboardd: draws with the GPU")
+# Safari: the page engine and its TLS helper with our fixes (device/build_web.py), a small tweak (device/build_safari.py), and iOS 10's colour profiles: without the grey ones Google's pages end the engine.
+n = 0
+for r, _, fs in os.walk(T("System/Library/ColorSync")):
+    for f in fs:
+        rel = os.path.relpath(os.path.join(r, f), a.ios10)
+        if not os.path.lexists(S(rel)): put(rel, open(os.path.join(r, f), "rb").read()); n += 1
+for f in ("skeuse_webd2", "skeuse_tlsd"): put(f"usr/libexec/{f}", open(f"work/device/web/{f}", "rb").read(), 0o755)
+for f in ("libA5sSafari.dylib", "libA5sSafari.plist"): put(f"Library/MobileSubstrate/DynamicLibraries/{f}", open(f"work/device/web/{f}", "rb").read(), 0o755 if f.endswith("dylib") else 0o644)
+print("Safari: page engine, tweak,", n, "colour files")
 # Installing IPAs over USB: installd accepts your own apps, lockbot can start more than one USB service (device/a5s_install.c, a5s_lockbot.c).
 for job, lib in (("com.apple.mobile.installd", "libA5sInstall"), ("com.apple.mobile.lockbot", "libA5sLockbot")):
     put(f"usr/lib/{lib}.dylib", open(f"work/device/{lib}.dylib", "rb").read(), 0o755); p = f"{LD}/{job}.plist"; d = plistlib.load(open(S(p), "rb"))
