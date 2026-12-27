@@ -138,4 +138,11 @@ os.makedirs(S(OFF), exist_ok=True); own[OFF] = [0, 0, 0o755, stat.S_IFDIR]
 # securityd10 opens the same /private/var/Keychains as iOS 6's securityd, which then calls the file corrupt and starts an empty one: all passwords gone.
 for x in ("com.skeuse.seploader", "com.skeuse.aoploader", "com.skeuse.mtlcd", "com.skeuse.securityd10"):
     if os.path.exists(S(f"{LD}/{x}.plist")): os.rename(S(f"{LD}/{x}.plist"), S(f"{OFF}/{x}.plist")); own[f"{OFF}/{x}.plist"] = own.pop(f"{LD}/{x}.plist"); print("disabled:", x)
+# Keep the image on iOS 6.1.4: disable OTA update services and sink Apple's update endpoints.
+for x in ("com.apple.softwareupdateservicesd", "com.apple.mobile.softwareupdated", "com.apple.OTATaskingAgent"):
+    if os.path.exists(S(f"{LD}/{x}.plist")): os.rename(S(f"{LD}/{x}.plist"), S(f"{OFF}/{x}.plist")); own[f"{OFF}/{x}.plist"] = own.pop(f"{LD}/{x}.plist"); print("disabled:", x)
+H = "private/etc/hosts"; hosts = open(S(H), "rb").read()
+if b"# a5s-ota-block" not in hosts:
+    hosts += b"\n# a5s-ota-block\n" + b"".join(f"0.0.0.0 {n}\n".encode() for n in ("mesu.apple.com", "updates.cdn-apple.com", "appldnld.apple.com", "oscdn.apple.com"))
+    put(H, hosts, 0o644)
 json.dump(own, open(a.owners, "w")); print("\n".join("WARNING: " + x for x in warn))
