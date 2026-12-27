@@ -3,7 +3,7 @@
 Start it with ./ios6. The sudo password goes straight to sudo's own prompt and is neither kept nor logged."""
 import codecs, fcntl, glob, os, pty, re, signal, sys, termios
 from PySide6.QtCore import QPointF, QRectF, QSocketNotifier, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea,
                                QStackedWidget, QVBoxLayout, QWidget)
 
@@ -16,6 +16,12 @@ STEPS = [("skeuse", "Skeuse", "Skeuse"), ("kit", "Legacy iOS Kit", "Legacy iOS K
          ("iboot", "Boot files", "Загрузочные файлы"), ("kernel", "Kernel", "Ядро"), ("sshrd", "Installer ramdisk", "Рамдиск установщика"), ("rootfs", "iOS 6 for the 5s", "iOS 6 для 5s")]
 PHASES = [("check", "Look at the storage (changes nothing)", "Осмотр памяти (без изменений)"), ("table", "New partition table", "Новая таблица разделов"),
           ("write", "Write iOS 6", "Запись iOS 6"), ("first", "First start", "Первый запуск")]
+
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
+def icon():
+    """The cat on a light rounded square, so that it shows on dark task bars too."""
+    m = QPixmap(256, 256); m.fill(Qt.GlobalColor.transparent); p = QPainter(m); p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+    p.setPen(QPen(QColor("#8b95a3"), 2)); p.setBrush(grad(0, 256, (0, "#ffffff"), (1, "#c9d2dd"))); p.drawRoundedRect(QRectF(4, 4, 248, 248), 46, 46); p.drawPixmap(QRectF(38, 36, 180, 184), QPixmap(LOGO), QRectF(QPixmap(LOGO).rect())); p.end(); return QIcon(m)
 
 def ready(): return all(os.path.exists(os.path.join(ROOT, f)) for f in ("work/rootfs/image/manifest.txt", "boot/iBEC.full.img4", "boot/kernel.stage3.img4", "boot/ssh/iBEC.install.img4"))
 
@@ -224,7 +230,7 @@ def label(t, n): q = QLabel(t); q.setObjectName(n); q.setWordWrap(True); return 
 
 class Main(QWidget):
     def __init__(s):
-        super().__init__(); s.setWindowTitle("iOS 6 · iPhone 5s"); s.resize(480, 760); s.setMinimumSize(420, 640); s.setAcceptDrops(True); s.job = None; s.kind = ""; s.writing = False; s.rows = {}; s.dl = {}
+        super().__init__(); s.setWindowTitle("Sundance"); s.resize(480, 760); s.setMinimumSize(420, 640); s.setAcceptDrops(True); s.job = None; s.kind = ""; s.writing = False; s.rows = {}; s.dl = {}
         l = QVBoxLayout(s); l.setContentsMargins(0, 0, 0, 0); l.setSpacing(0); s.nav = NavBar(); l.addWidget(s.nav); s.st = QStackedWidget(); l.addWidget(s.st, 1); s.ph = QLabel(); s.ph.setObjectName("phone"); s.ph.setAlignment(Qt.AlignmentFlag.AlignCenter); l.addWidget(s.ph)
         s.nav.back.connect(s.leave); s.nav.r.toggled.connect(lambda on: (s.log.setVisible(on), s.scroll.setVisible(not on)))
         s.pages(); s.home(); t = QTimer(s); t.timeout.connect(s.tick); t.start(1000); s.tick()
@@ -238,7 +244,7 @@ class Main(QWidget):
             ("setup", T("Prepare", "Подготовить"), ""), ("install", T("Install on the iPhone", "Установить на iPhone"), T("Erases the whole phone", "Стирает весь телефон")),
             ("boot", T("Start iOS 6", "Запустить iOS 6"), T("After every power-off", "После каждого выключения")), ("app", T("Install an app", "Установить приложение"), T("Choose an IPA or drop it on this window", "Выберите IPA или перетащите в это окно")))}
         for h, ks in ((T("Before", "Подготовка"), ("check", "setup")), (T("iPhone", "iPhone"), ("install", "boot", "app"))): l.addWidget(label(h, "head")); l.addWidget(group([s.c[k] for k in ks]))
-        l.addWidget(label(T("Only the iPhone 5s iPhone6,1 (A1453, A1533).", "Только iPhone 5s iPhone6,1 (A1453, A1533)."), "foot")); l.addStretch()
+        l.addWidget(label(T("Only the iPhone 5s iPhone6,1 (A1453, A1533).", "Только iPhone 5s iPhone6,1 (A1453, A1533)."), "foot")); l.addStretch(); s.logo = QLabel(); s.logo.setAlignment(Qt.AlignmentFlag.AlignCenter); q = QPixmap(LOGO).scaledToWidth(260, Qt.TransformationMode.SmoothTransformation); q.setDevicePixelRatio(2); s.logo.setPixmap(q); l.addWidget(s.logo); l.addStretch()
         for k in s.c: s.c[k].clicked.connect(getattr(s, "do_" + k))
         # running task
         s.p_task, l = s.page(); s.head = label("", "big"); l.addWidget(s.head); s.bar = Bar(); l.addWidget(s.bar); s.scroll = QScrollArea(); s.scroll.setWidgetResizable(True); s.scroll.viewport().setObjectName("clear"); s.scroll.viewport().setStyleSheet("#clear{background:transparent}"); l.addWidget(s.scroll, 1)
@@ -253,7 +259,7 @@ class Main(QWidget):
     def home(s):
         ok = ready(); s.c["setup"].sub(T("Done", "Готово") if ok else T("Downloads 5.7 GB and builds; no phone needed", "Скачает 5,7 ГБ и соберёт, телефон не нужен"))
         for k in ("install", "boot"): s.c[k].setEnabled(ok)
-        s.show_page(s.p_home, "iOS 6", False)
+        s.show_page(s.p_home, "Sundance", False)
     def tick(s):
         s.ph.setText(phone()[1])
         for f, size in s.dl.items(): # downloads: progress from the size of the unfinished file
@@ -361,4 +367,4 @@ class Main(QWidget):
         e.accept()
 
 if __name__ == "__main__":
-    app = QApplication(sys.argv); app.setApplicationName("ios6-iphone5s"); app.setStyle("Fusion"); app.setStyleSheet(CSS); w = Main(); w.show(); w.setFocus(); sys.exit(app.exec())
+    app = QApplication(sys.argv); app.setApplicationName("Sundance"); app.setWindowIcon(icon()); app.setStyle("Fusion"); app.setStyleSheet(CSS); w = Main(); w.show(); w.setFocus(); sys.exit(app.exec())

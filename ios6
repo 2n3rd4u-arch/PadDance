@@ -1,5 +1,5 @@
 #!/bin/bash
-# ./ios6: iOS 6.1.4 on the iPhone 5s, from an empty folder to a running phone.
+# Sundance: iOS 6.1.4 on the iPhone 5s, from an empty folder to a running phone.
 #   ./ios6              opens the window (without a desktop: the text menu)
 #   ./ios6 menu         text menu
 #   ./ios6 check        what is missing on this computer (changes nothing)
@@ -134,7 +134,7 @@ case $c in
   gui) gui || die "The window did not open. On Debian/Ubuntu try: sudo apt install python3-venv libxcb-cursor0. Without it: ./ios6 menu";;
   check) check;; setup) setup;; install) install;; boot) boot;; app) shift; [ $# -gt 0 ] || die "usage: ./ios6 app APP.ipa..."; ./install-ipa.sh "$@";;
   menu) [ -t 0 ] || { sed -n 2,10p "$0"; exit; }
-    say "iOS 6 on the iPhone 5s"; built && s="${g}done$n" || s="not done"; printf '  1  set up (download and build): %s\n  2  install on the phone (erases it)\n  3  start iOS 6\n  4  check this computer\n  q  quit\n' "$s"; read -r -p "> " a
+    say "Sundance: iOS 6 on the iPhone 5s"; built && s="${g}done$n" || s="not done"; printf '  1  set up (download and build): %s\n  2  install on the phone (erases it)\n  3  start iOS 6\n  4  check this computer\n  q  quit\n' "$s"; read -r -p "> " a
     case $a in 1) setup;; 2) install;; 3) boot;; 4) check;; q|"") ;; *) die "1, 2, 3, 4 or q";; esac;;
   *) sed -n 2,10p "$0"; [ "$1" = help ] || [ "$1" = -h ] || [ "$1" = --help ];;
 esac

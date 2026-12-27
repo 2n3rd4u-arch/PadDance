@@ -1,4 +1,8 @@
-# iOS 6 на iPhone 5s
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.svg"><img src="docs/img/logo.svg" width="150" alt="Sundance"></picture></p>
+
+<h1 align="center">Sundance</h1>
+
+<p align="center"><b>iOS 6 на iPhone 5s</b></p>
 
 iOS 6.1.4 работает на iPhone 5s напрямую, хотя телефон вышел сразу с iOS 7.
 
@@ -6,7 +10,7 @@ iOS 6.1.4 работает на iPhone 5s напрямую, хотя телеф�
 
 ![Экран блокировки, домашний экран, настройка Touch ID и Safari](docs/img/screens.webp)
 
-Это порт [Skeuse](https://github.com/KiwiOnGit/Skeuse) от KiwiOnGit: 32-битная iOS 6.1.4 на изменённом 64-битном ядре iOS 10.2.1. Самое сложное сделал Skeuse, здесь порт на 5s и установщик.
+Sundance (так внутри Apple называли iOS 6.0) это порт [Skeuse](https://github.com/KiwiOnGit/Skeuse) от KiwiOnGit: 32-битная iOS 6.1.4 на изменённом 64-битном ядре iOS 10.2.1. Самое сложное сделал Skeuse, здесь порт на 5s и установщик.
 
 > [!WARNING]
 > - **Установка стирает весь телефон.** Вернуться можно только полной прошивкой на последнюю iOS 12.
@@ -20,8 +24,8 @@ iOS 6.1.4 работает на iPhone 5s напрямую, хотя телеф�
 Нужны Linux на 64-битном компьютере Intel или AMD, 30 ГБ свободного места на файловой системе Linux и USB-кабель.
 
 ```sh
-git clone https://github.com/RosemGuy/ios6-iphone5s
-cd ios6-iphone5s
+git clone https://github.com/RosemGuy/Sundance
+cd Sundance
 ./ios6
 ```
 

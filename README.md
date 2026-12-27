@@ -1,4 +1,8 @@
-# iOS 6 on the iPhone 5s
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.svg"><img src="docs/img/logo.svg" width="150" alt="Sundance"></picture></p>
+
+<h1 align="center">Sundance</h1>
+
+<p align="center"><b>iOS 6 on the iPhone 5s</b></p>
 
 iOS 6.1.4 running natively on the iPhone 5s, a phone that shipped with iOS 7.
 
@@ -6,7 +10,7 @@ iOS 6.1.4 running natively on the iPhone 5s, a phone that shipped with iOS 7.
 
 ![Lock screen, home screen, Touch ID setup and Safari on the phone](docs/img/screens.webp)
 
-This is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, which runs the 32-bit iOS 6.1.4 on a patched 64-bit iOS 10.2.1 kernel. Skeuse did the hard part; here are the 5s port and an installer.
+Sundance is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, which runs the 32-bit iOS 6.1.4 on a patched 64-bit iOS 10.2.1 kernel. Skeuse did the hard part; here are the 5s port and an installer.
 
 > [!WARNING]
 > - **Installing erases the whole phone.** Going back means a full restore to the latest iOS 12.
@@ -20,8 +24,8 @@ This is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, wh
 You need Linux on a 64-bit Intel or AMD computer, 30 GB of free space on a Linux file system, and a USB cable.
 
 ```sh
-git clone https://github.com/RosemGuy/ios6-iphone5s
-cd ios6-iphone5s
+git clone https://github.com/RosemGuy/Sundance
+cd Sundance
 ./ios6
 ```
 
@@ -60,7 +64,7 @@ Numbers and details: [docs/STATUS.md](docs/STATUS.md). Touch ID and cellular nee
 - **A setup step failed:** the reason is in `work/logs/`. Fix it and run `./ios6 setup` again.
 - **Back to iOS 12:** restore with Finder, iTunes or [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit).
 
-For an [issue](https://github.com/RosemGuy/ios6-iphone5s/issues), add the log, but remove your ECID, serial number and phone number first.
+For an [issue](https://github.com/RosemGuy/Sundance/issues), add the log, but remove your ECID, serial number and phone number first.
 
 ## Credits
 
@@ -69,4 +73,4 @@ For an [issue](https://github.com/RosemGuy/ios6-iphone5s/issues), add the log, b
 - [Theos SDKs](https://github.com/theos/sdks) and [L1ghtmann's iOS toolchain](https://github.com/L1ghtmann/llvm-project)
 - 5s port by RosemaryDude, written with Claude Code
 
-No Apple files are included; the scripts download them from Apple. GPL-2.0, like Skeuse. Not affiliated with Apple.
+No Apple files are included; the scripts download them from Apple. GPL-2.0, like Skeuse. Not affiliated with Apple. The name is Apple's own codename for iOS 6.0.
