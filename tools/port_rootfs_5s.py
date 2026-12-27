@@ -57,7 +57,6 @@ if d[0x20d3d9:0x20d3dd] == b"N69\0":
     import subprocess
     d[0x20d3d9:0x20d3dd] = b"N51\0"; put(p, d, 0o755); subprocess.run([os.environ.get("THEOS", os.path.expanduser("~/theos")) + "/toolchain/linux/iphone/bin/ldid", "-S", "-Cadhoc", "-IVirtualAudio", S(p)], check=True); print("board id patched: VirtualAudio")
 elif d[0x20d3d9:0x20d3dd] != b"N51\0": warn.append("VirtualAudio: unexpected bytes, no microphone")
-warn.append("locationd keeps the N69 id (it needs re-signing); affects location only")
 # Wi-Fi: the 5s chip uses the Legacy driver, whose protocol only Apple's own iOS 10 loader speaks. 64-bit programs need dyld64.
 import struct, subprocess, hashlib
 b = bytearray(open(T("usr/libexec/wifiFirmwareLoaderLegacy"), "rb").read()); q = 32
@@ -73,6 +72,14 @@ LDID = os.path.join(os.environ.get("THEOS", os.path.expanduser("~/theos")), "too
 put(WL, b, 0o755); ent = subprocess.run([LDID, "-e", T(WL)], capture_output=True, check=True).stdout
 open("work/device/wifi.ent", "wb").write(ent); subprocess.run([LDID, "-Swork/device/wifi.ent", S(WL)], check=True)
 p = f"{LD}/com.apple.wifiFirmwareLoader.plist"; d = plistlib.load(open(S(p), "rb")); d.update(ProgramArguments=["/" + WL], ThrottleInterval=10); put(p, plistlib.dumps(d))
+# Location and compass: locationd must know the board, or it gives neither. Then it also starts its GPS client over the modem, which crashes iOS 10's CommCenter:
+# leave out that one call (qmi::Client::start) and hide the modem's services from it (libA5sLocGuard).
+LO = "usr/libexec/locationd"; ent = subprocess.run([LDID, "-e", S(LO)], capture_output=True, check=True).stdout; b = bytearray(open(S(LO), "rb").read())
+assert b[0x38a07d:0x38a081] == b"N69\0" and b[0x2ee31e:0x2ee322] == bytes.fromhex("43f0d8ed"), "not the 6.1.4 locationd"
+b[0x38a07d:0x38a081] = b"N51\0"; b[0x2ee31e:0x2ee322] = bytes.fromhex("00bf00bf"); put(LO, b, 0o755)
+open("work/device/location.ent", "wb").write(ent); subprocess.run([LDID, "-Swork/device/location.ent", S(LO)], check=True)
+put("usr/lib/libA5sLocGuard.dylib", open("work/device/libA5sLocGuard.dylib", "rb").read(), 0o755)
+p = f"{LD}/com.apple.locationd.plist"; d = plistlib.load(open(S(p), "rb")); d.setdefault("EnvironmentVariables", {})["DYLD_INSERT_LIBRARIES"] = "/usr/lib/libA5sLocGuard.dylib"; put(p, plistlib.dumps(d))
 # On a fresh data partition configd can leave en0 associated without starting DHCP; retry it at boot.
 put("usr/libexec/a5s_wifi_dhcp.sh", open("device/a5s_wifi_dhcp.sh", "rb").read(), 0o755)
 put("usr/libexec/a5s_wifi_link", open("work/device/a5s_wifi_link", "rb").read(), 0o755)
@@ -82,6 +89,9 @@ M7 = "usr/standalone/firmware/oscar/CoreMotionOscarFirmware.image"
 put(M7, open(T(M7), "rb").read())
 put("usr/libexec/a5s_oscar", open("work/device/a5s_oscar", "rb").read(), 0o755)
 put(f"{LD}/com.a5s.oscar.plist", open("device/com.a5s.oscar.plist", "rb").read())
+# iOS 6's compass plug-in is for another magnetometer (akm8973s). backboardd loads it, lets it ask every service for IONameMatch, finds no match and unloads it, but the
+# services' property caches keep pointing at its string: a later question for a property then crashed backboardd. Without the plug-in it does not happen.
+d = "System/Library/HIDPlugins/CompassPlugIn.plugin"; shutil.rmtree(S(d)); [own.pop(k) for k in list(own) if k == d or k.startswith(d + "/")]
 # Bluetooth: BCM43342A1 "Chardonnay" firmware out of iOS 10's BlueTool; script names are the device tree's product-id (N51AP).
 bt = open(T("usr/sbin/BlueTool"), "rb").read(); BD, ID = "private/etc/bluetool", "dcd1fcb1ee141995ffe4c593b7fdce9a30b5ab01"
 HCD = (("2393_Chardonnay_OS_MUR", 0xf082a, 68645, "55afbd4d5e42525b"), ("2394_Chardonnay_OS_TDK", 0x101450, 68642, "3124cbd3d66d4918"), ("2395_Chardonnay_OS_USI", 0x112073, 68642, "093f3ad67b1c2dc7"))
