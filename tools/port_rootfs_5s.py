@@ -90,6 +90,7 @@ for t in ("gpu", "camera", "video"):   # video: the A7's own H.264/MPEG-4 decode
         for n in fs: f = os.path.join(r, n); put(os.path.relpath(f, f"work/device/{t}"), open(f, "rb").read(), 0o644 if n.endswith((".plist", ".bin")) else 0o755)
 print("camera: 5s ISP firmware, sensor files and plugin")
 put(f"{LD}/com.a5s.glcd.plist", open("device/com.a5s.glcd.plist", "rb").read())
+put(f"{LD}/com.a5s.clock.plist", open("device/com.a5s.clock.plist", "rb").read()); put("usr/libexec/a5s_clock", open("work/device/a5s_clock", "rb").read(), 0o755); print("processor clock: goes by the load")
 p = f"{LD}/com.apple.backboardd.plist"; d = plistlib.load(open(S(p), "rb")); d["EnvironmentVariables"].update(CA_NO_ACCEL="0", CA_ENABLE_OGL="1"); put(p, plistlib.dumps(d)); print("backboardd: draws with the GPU")
 # Installing IPAs over USB: installd accepts your own apps, lockbot can start more than one USB service (device/a5s_install.c, a5s_lockbot.c).
 for job, lib in (("com.apple.mobile.installd", "libA5sInstall"), ("com.apple.mobile.lockbot", "libA5sLockbot")):

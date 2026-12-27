@@ -52,6 +52,9 @@ body("static void choose_isp_preset(", '''static void choose_isp_preset(uint32_t
 }
 ''')
 sub("choose_isp_preset(st->channel, out_w, out_h, &preset);", "choose_isp_preset(st->hw_sensor_id, out_w, out_h, &preset);")
+# The preview's NV12 -> BGRA, 16 pixels at a time where nothing is scaled or turned
+i = s.index("/* Fast integer NV12"); s = s[:i] + open(here + "/device/nv12_bgra.h").read() + s[i:]
+sub("            uint32_t *dp = (uint32_t *)(dst_base + dst_row * dst_bpr);\n", "            uint32_t *dp = (uint32_t *)(dst_base + dst_row * dst_bpr);\n            if (!still && !rotate180 && sw == w && sh == h && !(w & 15)) { nv12_row(yp, uvp, (uint8_t *)dp, w); continue; }\n")
 # The frame rate limits have to reach the ISP (0x208 most, 0x20a least, in 1/256): without them it goes down to 12 pictures/s in a dim room.
 i = s.index("\n}\n", re.search(r"^[^\n;]*\bisp_send_cmd\([^;{]*\{", s, re.M).start()) + 2; s = s[:i] + """
 static void isp_frame_rate(H6Stream *st) {

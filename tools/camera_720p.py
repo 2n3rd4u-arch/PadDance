@@ -1,9 +1,9 @@
 """camera_720p.py IN OUT: AVCaptureSession.plist that records at 720p: the encoder hangs the phone at 1080p (device/a5s_video.c).
-The sensor stays in its 1080p mode, so the view is as wide as before. Its "2 cores, 2 slices" was never tried on the A7: the encoder chooses."""
+The camera chip makes the 720p picture from the whole sensor (same view); shrinking 1080p ones afterwards lost every second picture. Its "2 cores, 2 slices" was never tried on the A7: the encoder chooses."""
 import plistlib, sys
 def fix(data):
     p = plistlib.loads(data); hi = p["AVCaptureDevices"][0]["AVCaptureSessionPresetHigh"]
-    hi["LiveSourceOptions"]["Capture"].update(Width=1280, Height=720); hi["VideoCompressionProperties"]["AverageBitRate"] = 10500000
+    [hi["LiveSourceOptions"][k].update(Width=1280, Height=720) for k in ("Sensor", "Capture")]; hi["VideoCompressionProperties"]["AverageBitRate"] = 10500000
     for dev in p["AVCaptureDevices"]:
         for v in dev.values():
             if isinstance(v, dict):

@@ -21,3 +21,6 @@ exports:
 "$B/clang" -target armv7s-apple-ios6.0 -isysroot "$SDK" -O1 -fno-stack-protector -w -c device/a5s_lockbot.c -o "$D/l.o"; O="$(dirname "$1")/libA5sLockbot.dylib"
 "$B/ld" -arch armv7s -dylib -ios_version_min 6.0 -install_name /usr/lib/libA5sLockbot.dylib -syslibroot "$SDK" -o "$O" "$D/l.o" -lSystem 2>/dev/null
 "$B/ldid" -S "$O"
+"$B/clang" -target armv7s-apple-ios6.0 -isysroot "$SDK" -O1 -marm -fno-stack-protector -w -c device/a5s_clock.c -o "$D/k.o"; O="$(dirname "$1")/a5s_clock"
+"$B/ld" -arch armv7s -ios_version_min 6.0 -syslibroot "$SDK" -e _main -o "$O" "$D/k.o" -framework CoreFoundation -framework IOKit -lSystem 2>/dev/null
+"$B/ldid" -S "$O"

@@ -22,6 +22,7 @@ It is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, whic
 | Display | works, correct colours at 640x1136 |
 | 32-bit programs with 4K pages | works |
 | Audio | works, microphone too |
+| Processor speed | full 1.3 GHz when needed. Before `device/a5s_clock.c` it stayed near 300 MHz whenever something moved on the screen |
 | Wi-Fi | works, also after a reboot |
 | Bluetooth | works, no sound over Bluetooth yet |
 | Touch | works; dying after a screen lock is fixed, long use not tested |
