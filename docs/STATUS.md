@@ -22,4 +22,6 @@ Measured on one iPhone6,1.
 | Video decoding | works in hardware: H.264 on the A7's own decoder, 1080p at about 97 pictures/s (12.8 in software), output identical to ffmpeg's; MPEG-4 at 720p 91 pictures/s |
 | Video encoding | hardware H.264: 720p at 74 pictures/s, 48 dB at 8 Mbit/s. **1080p hangs the phone**, cause not known, so anything above 720p is refused; Camera records 720p video with the rear camera |
 | Cellular | partly: the modem starts by itself, reads the SIM and stays registered (watched for 5 minutes; in an earlier run it fell to "emergency calls only"). Outgoing calls ring at the other side and the phone sees them end (`device/calls`); this needs a phone activated by Apple. Sound in calls, incoming calls and SMS do not work properly yet; mobile internet not tested |
-| Everything else (sensors) | not tested |
+| Motion sensors | accelerometer, gyroscope and magnetometer give iOS 6 apps data (CoreMotion). In tests the M7 coprocessor crashed twice while sensors were being switched off; `a5s_oscar` starts it again within seconds, an app that was running may need a restart. The Compass app needs location, which is off; iOS 6 has no step counter |
+| Light sensor | read by iOS 6's automatic brightness; not yet checked against changing light |
+| Proximity sensor | the touch controller switches to face detection when asked; near/far not tested |

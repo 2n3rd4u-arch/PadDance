@@ -49,10 +49,10 @@ Apps: drop an IPA on the window, or `./ios6 app APP.ipa`, with the phone running
 
 | | |
 | --- | --- |
-| ✅ Works | display, touch, GPU, sound and microphone, Wi-Fi, app installs, hardware video decoding, front camera |
+| ✅ Works | display, touch, GPU, sound and microphone, Wi-Fi, app installs, hardware video decoding, front camera, motion sensors (accelerometer, gyroscope, magnetometer) |
 | 🟡 With limits | Touch ID (enrolling is moody), rear camera (video up to 720p, no flash), Safari (no YouTube or other sites with very new JavaScript), Bluetooth (no sound), cellular (outgoing calls ring at the other side, no sound in calls yet) |
 | ❌ Not yet | incoming calls, SMS, location, starting without a computer |
-| ❔ Not tested | mobile internet, motion sensors, games |
+| ❔ Not tested | mobile internet, light and proximity sensors, games |
 
 Numbers and details: [docs/STATUS.md](docs/STATUS.md). Touch ID and cellular need extra steps after the installation, with files Apple signs for your phone: [docs/PORT.md](docs/PORT.md).
 

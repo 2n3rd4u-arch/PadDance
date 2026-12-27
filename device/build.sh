@@ -8,6 +8,9 @@ set -euo pipefail; cd "$(dirname "$0")/.."; T=third_party/Skeuse/tools; B=${THEO
 # next to OUT: a5s_wifi_link, tells a5s_wifi_dhcp.sh whether Wi-Fi is joined
 "$B/clang" -target armv7s-apple-ios6.0 -isysroot "$SDK" -O1 -fno-stack-protector -w -c device/a5s_wifi_link.c -o "$D/wl.o"
 "$B/ld" -arch armv7s -ios_version_min 6.0 -syslibroot "$SDK" -e _main -o "$(dirname "$1")/a5s_wifi_link" "$D/wl.o" -lSystem 2>/dev/null; "$B/ldid" -S "$(dirname "$1")/a5s_wifi_link"
+# next to OUT: a5s_oscar, loads the M7 motion coprocessor's firmware
+"$B/clang" -target armv7s-apple-ios6.0 -isysroot "$SDK" -O1 -fno-stack-protector -w -c device/a5s_oscar.c -o "$D/o.o"
+"$B/ld" -arch armv7s -ios_version_min 6.0 -syslibroot "$SDK" -e _main -o "$(dirname "$1")/a5s_oscar" "$D/o.o" -framework CoreFoundation -lSystem 2>/dev/null; "$B/ldid" -S "$(dirname "$1")/a5s_oscar"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout /dev/null -subj "/CN=Installed from your computer" -days 9000 -outform DER -out "$D/c.der" 2>/dev/null
 { echo "static const unsigned char a5s_cert[] = {"; od -An -v -tx1 "$D/c.der" | sed 's/ \([0-9a-f][0-9a-f]\)/0x\1,/g'; echo "};"; } > "$D/a5s_cert.h"
 echo "--- !tapi-tbd

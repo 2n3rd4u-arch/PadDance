@@ -77,6 +77,11 @@ p = f"{LD}/com.apple.wifiFirmwareLoader.plist"; d = plistlib.load(open(S(p), "rb
 put("usr/libexec/a5s_wifi_dhcp.sh", open("device/a5s_wifi_dhcp.sh", "rb").read(), 0o755)
 put("usr/libexec/a5s_wifi_link", open("work/device/a5s_wifi_link", "rb").read(), 0o755)
 put(f"{LD}/com.a5s.wifi-dhcp.plist", open("device/com.a5s.wifi-dhcp.plist", "rb").read())
+# motion sensors sit behind the M7 coprocessor, which stays silent until it gets its firmware (iOS 10: oscard)
+M7 = "usr/standalone/firmware/oscar/CoreMotionOscarFirmware.image"
+put(M7, open(T(M7), "rb").read())
+put("usr/libexec/a5s_oscar", open("work/device/a5s_oscar", "rb").read(), 0o755)
+put(f"{LD}/com.a5s.oscar.plist", open("device/com.a5s.oscar.plist", "rb").read())
 # Bluetooth: BCM43342A1 "Chardonnay" firmware out of iOS 10's BlueTool; script names are the device tree's product-id (N51AP).
 bt = open(T("usr/sbin/BlueTool"), "rb").read(); BD, ID = "private/etc/bluetool", "dcd1fcb1ee141995ffe4c593b7fdce9a30b5ab01"
 HCD = (("2393_Chardonnay_OS_MUR", 0xf082a, 68645, "55afbd4d5e42525b"), ("2394_Chardonnay_OS_TDK", 0x101450, 68642, "3124cbd3d66d4918"), ("2395_Chardonnay_OS_USI", 0x112073, 68642, "093f3ad67b1c2dc7"))
