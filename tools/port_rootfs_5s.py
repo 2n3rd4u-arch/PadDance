@@ -45,6 +45,10 @@ with open(S(DSC), "r+b") as f:
         f.seek(off); cur = f.read(4)
         if cur == b"N69\0": f.seek(off); f.write(b"N51\0"); print("board id patched:", what)
         else: warn.append(f"{what}: unexpected bytes {cur!r}, skipped")
+    # iOS 6 takes this one plug-in from the cache; under another name there it uses our file instead (the A7's encoder, device/build_video.py)
+    name = b"/System/Library/VideoEncoders/H264H4.videoencoder\0"; f.seek(0x814b450); cur = f.read(len(name))
+    if cur == name: f.seek(0x814b450 + 35); f.write(b"x"); print("video encoder: the cached one is out of the way")
+    else: warn.append(f"video encoder: unexpected name {cur!r}, skipped")
 warn.append("locationd / VirtualAudio keep the N69 id (they need re-signing); affects location and audio routing only")
 # Wi-Fi: the 5s chip uses the Legacy driver, whose protocol only Apple's own iOS 10 loader speaks. 64-bit programs need dyld64.
 import struct, subprocess, hashlib
