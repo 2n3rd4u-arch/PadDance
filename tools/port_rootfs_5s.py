@@ -112,6 +112,8 @@ for r, _, fs in os.walk(f"{C}/clients"):
     for n in fs: f = os.path.join(r, n); q = os.path.relpath(f, f"{C}/clients"); put(q, open(f, "rb").read(), os.stat(S(q)).st_mode & 0o7777)
 for n in os.listdir(C):
     if n.startswith("SkeuseCT"): put(f"{MS}/{n}", open(f"{C}/{n}", "rb").read(), 0o755)
+# Call states: iOS 10 numbers and announces them differently (device/calls/A5sCTCalls.c).
+subprocess.run(["sh", "device/calls/build.sh", os.path.abspath(C)], check=True); put(f"{MS}/A5sCTCalls.dylib", open(f"{C}/A5sCTCalls.dylib", "rb").read(), 0o755); put(f"{MS}/A5sCTCalls.plist", open("device/calls/A5sCTCalls.plist", "rb").read())
 put("usr/libexec/skeuse_data", open(f"{C}/skeuse_data", "rb").read(), 0o755)
 put("usr/libexec/skeuse_cc_launch", open(f"{C}/skeuse_cc_launch", "rb").read(), 0o755)
 d = plistlib.load(open("third_party/Skeuse/tools/ondevice/commcenter/service.plist", "rb")); d.update(RunAtLoad=True, KeepAlive=True)
@@ -136,6 +138,8 @@ for r, _, fs in os.walk(f"{TI}/AppleMesaLib.plugin"):
 # It looks for iOS 10's Bluetooth daemon in an endless loop (two thirds of a core): that class becomes nil, as in Skeuse's cc10_shim.c.
 CC = "usr/libexec/skeuse_commcenter10"; b = bytearray(open(S(CC), "rb").read())
 for o, x in ((0x5c1ebc, "00f144f9"), (0x5c3c60, "20f344f9"), (0x5c3c88, "20f344f9")): assert b[o:o+4].hex() in (x, "e0031faa"), "not the 10.2.1 CommCenter"; b[o:o+4] = bytes.fromhex("e0031faa")
+# iOS 6 has no CallKit host, so CommCenter's provider is "reset" at once and hung up every call after a second: providerDidReset: does nothing now.
+assert b[0x2fb8e8:0x2fb8ec].hex() in ("fc6fbaa9", "c0035fd6"), "not the 10.2.1 CommCenter"; b[0x2fb8e8:0x2fb8ec] = bytes.fromhex("c0035fd6")
 ent = subprocess.run([LDID, "-e", S(CC)], capture_output=True, check=True).stdout; put(CC, b, 0o755)
 open("work/device/cc10.ent", "wb").write(ent); subprocess.run([LDID, "-Swork/device/cc10.ent", S(CC)], check=True)
 # Networks Apple has no settings for (tools/carrier_bundle.py)

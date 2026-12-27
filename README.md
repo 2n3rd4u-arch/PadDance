@@ -34,7 +34,7 @@ It is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, whic
 | Safari | iOS 10's WebKit draws the pages (Skeuse). Google, Wikipedia and GitHub open, scroll and follow links; sites that need newer JavaScript stay blank, YouTube among them (`Unexpected token '.'`) |
 | Video decoding | works in hardware: H.264 on the A7's own decoder, 1080p at about 97 pictures/s (12.8 in software), output identical to ffmpeg's; MPEG-4 at 720p 91 pictures/s |
 | Video encoding | hardware H.264: 720p at 74 pictures/s, 48 dB at 8 Mbit/s. **1080p hangs the phone**, cause not known, so anything above 720p is refused; Camera records 720p video with the rear camera |
-| Cellular | partly: the modem starts by itself, reads the SIM and stays registered (watched for 5 minutes; in an earlier run it fell to "emergency calls only"). Calls, SMS and mobile internet not tested |
+| Cellular | partly: the modem starts by itself, reads the SIM and stays registered (watched for 5 minutes; in an earlier run it fell to "emergency calls only"). Outgoing calls ring at the other side and the phone sees them end (`device/calls`); this needs a phone activated by Apple. Sound, incoming calls, SMS and mobile internet not tested |
 | Everything else (sensors) | not tested |
 
 ## What the 5s needed
