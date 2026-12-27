@@ -20,6 +20,8 @@ for n in ("N51AP", "N51DEV", "N53AP", "N53DEV", "iPhone6,1", "iPhone6,2"): put(f
 for n in ("N51", "N53"):
     for d in (MT, TUN): link(f"{d}/{n}", "N69")
 print("capabilities, MediaToolbox, audio tunings: N51/N53 <- N69")
+from camera_720p import fix
+p = f"{MT}/N69/AVCaptureSession.plist"; put(p, fix(open(S(p), "rb").read())); print("camera: records at 720p")
 fw = "usr/share/firmware/multitouch"; got = []
 for n in sorted(os.listdir(T(fw))) if os.path.isdir(T(fw)) else []:
     if n.upper().startswith(("N51", "N53")):
