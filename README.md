@@ -22,26 +22,24 @@ You need Linux on a 64-bit Intel or AMD computer, 30 GB of free space on a Linux
 ```sh
 git clone https://github.com/RosemGuy/ios6-iphone5s
 cd ios6-iphone5s
-./ios6 check      # tells you which packages are missing
-./ios6 setup      # downloads 5.7 GB from Apple and builds; no phone needed
-./ios6 install    # ERASES THE PHONE, guides you through DFU mode
+./ios6
 ```
+
+A window opens (its toolkit, Qt, is downloaded once if you do not have it):
+
+![The installer: main page, building, DFU mode countdown, question before erasing](docs/img/installer.webp)
+
+1. **Check this computer** tells you which packages are missing.
+2. **Prepare** downloads 5.7 GB from Apple and builds everything. No phone needed.
+3. **Install on the iPhone** erases the phone and guides you through DFU mode.
+
+Everything also works in a terminal: `./ios6 check`, `./ios6 setup`, `./ios6 install`, or `./ios6 menu`.
 
 `setup` can be stopped and started again; finished steps are kept. `install` first reads the storage without writing, stops at anything unknown, and asks before it erases.
 
-After every power-off:
+After every power-off: **Start iOS 6**, or `./ios6 boot`.
 
-```sh
-./ios6 boot
-```
-
-Apps (32-bit, for iOS 6 or older, not encrypted by the App Store), with the phone running and connected:
-
-```sh
-./ios6 app APP.ipa
-```
-
-`./ios6` alone shows a menu.
+Apps: drop an IPA on the window, or `./ios6 app APP.ipa`, with the phone running and connected. They must be 32-bit, for iOS 6 or older and not encrypted by the App Store.
 
 ## What works
 
@@ -56,6 +54,7 @@ Numbers and details: [docs/STATUS.md](docs/STATUS.md). Touch ID and cellular nee
 
 ## If something goes wrong
 
+- **The window does not open:** on Debian/Ubuntu `sudo apt install python3-venv libxcb-cursor0`; `./ios6 menu` works without it.
 - **No DFU mode:** the screen must stay black. Try a USB-A port without a hub, and another cable.
 - **"iBEC did not come up" or no SSH:** replug the cable, enter DFU mode again and repeat the command.
 - **A setup step failed:** the reason is in `work/logs/`. Fix it and run `./ios6 setup` again.

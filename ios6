@@ -1,6 +1,7 @@
 #!/bin/bash
 # ./ios6: iOS 6.1.4 on the iPhone 5s, from an empty folder to a running phone.
-#   ./ios6              menu
+#   ./ios6              opens the window (without a desktop: the text menu)
+#   ./ios6 menu         text menu
 #   ./ios6 check        what is missing on this computer (changes nothing)
 #   ./ios6 setup        downloads and builds everything; no phone needed; can be stopped and started again
 #   ./ios6 install      ERASES THE PHONE and installs iOS 6
@@ -9,7 +10,8 @@
 # KIT= and THEOS= point at existing copies of Legacy iOS Kit and Theos; otherwise ~/ is tried, then they are downloaded into third_party/.
 set -euo pipefail; PATH=$PATH:/usr/sbin:/sbin
 P=$(cd "$(dirname "$(readlink -f "$0")")" && pwd); cd "$P"; LOGS=$P/work/logs; DONE=$P/work/done
-if [ -t 1 ]; then b=$'\e[1m' g=$'\e[32m' r=$'\e[31m' y=$'\e[33m' n=$'\e[0m'; else b= g= r= y= n=; fi
+ev() { [ -z "${IOS6_GUI:-}" ] || printf '@@%s\n' "$*"; } # progress for gui/ios6gui.py
+if [ -t 1 ] && [ -z "${IOS6_GUI:-}" ]; then b=$'\e[1m' g=$'\e[32m' r=$'\e[31m' y=$'\e[33m' n=$'\e[0m'; else b= g= r= y= n=; fi
 say() { echo "$b$*$n"; }; good() { echo "  ${g}ok$n      $*"; }; bad() { echo "  ${r}missing$n $*"; MISSING=1; }; note() { echo "  ${y}note$n    $*"; }; die() { echo "$r$*$n" >&2; exit 1; }
 
 PKGS="pyimg4==0.8.9 remotezip numpy capstone unicorn zstandard"
@@ -44,12 +46,12 @@ check() {
 # step NAME TEXT COMMAND...: runs a step once, output into a log. A step is done again when it failed, or when its scripts have changed.
 step() {
   local s=$1 text=$2 t=$SECONDS sum; shift 2; mkdir -p "$LOGS" "$DONE"; sum=$(version "$s")
-  [ "$(cat "$DONE/$s" 2>/dev/null)" = "$sum" ] && [ -s "$(result "$s")" ] && { good "$text"; return; }
+  [ "$(cat "$DONE/$s" 2>/dev/null)" = "$sum" ] && [ -s "$(result "$s")" ] && { good "$text"; ev step "$s" ok; return; }; ev step "$s" run
   printf '  %s...    %s' "$y" "$n$text"
   local rc; set +e; (set -e; "$@") > "$LOGS/$s.log" 2>&1 < /dev/null; rc=$?; set -e # not "if (...)": that would switch off set -e inside
   case $s in skeuse|prepare) (cd "$DONE"; rm -f iboot kernel rootfs; [ $s = prepare ] || rm -f prepare);; esac # these are built from it
-  if [ $rc = 0 ]; then echo "$sum" > "$DONE/$s"; printf '\r'; good "$text ($(((SECONDS - t) / 60)) min $(((SECONDS - t) % 60)) s)   "
-  else echo; tail -n 15 "$LOGS/$s.log"; die "This step failed. The whole log: work/logs/$s.log. After fixing the cause run ./ios6 setup again; finished steps are kept."; fi
+  if [ $rc = 0 ]; then echo "$sum" > "$DONE/$s"; ev step "$s" ok; printf '\r'; good "$text ($(((SECONDS - t) / 60)) min $(((SECONDS - t) % 60)) s)   "
+  else echo; ev step "$s" fail; tail -n 15 "$LOGS/$s.log"; die "This step failed. The whole log: work/logs/$s.log. After fixing the cause run ./ios6 setup again; finished steps are kept."; fi
 }
 result() { case $1 in # a step only counts as done while this file exists
   skeuse) echo third_party/Skeuse/tools/overlay.py;; kit) echo "$B/gaster";; theos) echo "$THEOS/toolchain/linux/iphone/bin/clang";; venv) echo venv/bin/python;; keys) echo boot/keys.txt;;
@@ -65,17 +67,17 @@ pyenv() { [ -x venv/bin/python ] || python3 -m venv venv; venv/bin/pip -q instal
 keys() { [ -s boot/keys.txt ] || { mkdir -p boot; (umask 077; python3 -I tools/fwkeys.py 14D27 iBSS iBEC > boot/keys.part); mv boot/keys.part boot/keys.txt; }; }
 
 ipsw() { # "NAME SIZE SHA1 URL"
-  local f size sum url; read -r f size sum url <<< "$1"; mkdir -p ipsw "$DONE"; [ -e "$DONE/$f" ] && [ "$(stat -Lc %s "ipsw/$f" 2>/dev/null)" = "$size" ] && { good "$f"; return; }
+  local f size sum url; read -r f size sum url <<< "$1"; mkdir -p ipsw "$DONE"; ev dl "$f" "$size"; [ -e "$DONE/$f" ] && [ "$(stat -Lc %s "ipsw/$f" 2>/dev/null)" = "$size" ] && { good "$f"; ev dl "$f" ok; return; }
   if [ "$(stat -Lc %s "ipsw/$f" 2>/dev/null)" != "$size" ]; then echo "  downloading $f ($((size / 1000000)) MB)"; [ "$(stat -c %s "ipsw/$f.part" 2>/dev/null)" = "$size" ] || curl -fL --retry 5 -C - --progress-bar -o "ipsw/$f.part" "$url" || die "Download stopped. Run ./ios6 setup again to go on."; mv "ipsw/$f.part" "ipsw/$f"; fi
-  [ "$(sha1sum "ipsw/$f" | cut -d' ' -f1)" = "$sum" ] || die "ipsw/$f is damaged: delete it and run ./ios6 setup again."; touch "$DONE/$f"; good "$f"
+  ev dl "$f" verify; [ "$(sha1sum "ipsw/$f" | cut -d' ' -f1)" = "$sum" ] || die "ipsw/$f is damaged: delete it and run ./ios6 setup again."; touch "$DONE/$f"; good "$f"; ev dl "$f" ok
 }
 
 setup() {
   check || die "Install what is missing, then run ./ios6 setup again."
   say "Tools"
   step skeuse "Skeuse" clone https://github.com/KiwiOnGit/Skeuse third_party/Skeuse $SKEUSE
-  [ -x "$B/gaster" ] && good "Legacy iOS Kit ($KIT)" || step kit "Legacy iOS Kit" clone https://github.com/LukeZGD/Legacy-iOS-Kit "$KIT" $KITREV
-  [ -x "$THEOS/toolchain/linux/iphone/bin/clang" ] && ls -d "$THEOS"/sdks/iPhoneOS*.sdk >/dev/null 2>&1 && good "compiler and SDK ($THEOS)" || step theos "compiler and SDK" theos
+  [ -x "$B/gaster" ] && { good "Legacy iOS Kit ($KIT)"; ev step kit ok; } || step kit "Legacy iOS Kit" clone https://github.com/LukeZGD/Legacy-iOS-Kit "$KIT" $KITREV
+  [ -x "$THEOS/toolchain/linux/iphone/bin/clang" ] && ls -d "$THEOS"/sdks/iPhoneOS*.sdk >/dev/null 2>&1 && { good "compiler and SDK ($THEOS)"; ev step theos ok; } || step theos "compiler and SDK" theos
   step venv "Python packages" pyenv
   say "Firmware from Apple (5.7 GB)"; local i; for i in "${IPSW[@]}"; do ipsw "$i"; done; step keys "public boot file keys" keys
   say "Building (the last step takes longest)"
@@ -87,13 +89,13 @@ built() { [ -s work/rootfs/image/manifest.txt ] && [ -s boot/iBEC.full.img4 ] &&
 mode() { "$B/irecovery" -q 2>/dev/null | sed -n 's/^MODE: *//p' | head -1 || true; }
 dfu() { # wait for DFU mode, with instructions
   if [ -d /sys/module/apple_mfi_fastcharge ]; then echo "The kernel module apple_mfi_fastcharge disturbs DFU mode. Unloading it until the next restart (sudo):"; sudo modprobe -r apple_mfi_fastcharge; fi
-  [ "$(mode)" = DFU ] && { good "the phone is in DFU mode"; return; }
+  [ "$(mode)" = DFU ] && { good "the phone is in DFU mode"; ev dfu ok; return; }
   say "Put the phone into DFU mode (${1:-cable connected})"; local try i
   for try in 1 2 3 4 5; do
-    echo "  Hold POWER and HOME together, and press Enter at the same moment."; read -r _ || die "no answer"
-    for i in {10..1}; do printf '\r  keep holding POWER + HOME: %2d ' $i; sleep 1; done; printf '\r  now let go of POWER, keep holding HOME      \n'
-    for i in {15..1}; do printf '\r  keep holding HOME: %2d ' $i; sleep 1; [ "$(mode)" = DFU ] && { echo; good "DFU mode, let go"; return; }; done
-    echo; echo "  Not in DFU mode. The screen must stay black; with a logo or a cable on it, just try again."
+    echo "  Hold POWER and HOME together, and press Enter at the same moment."; ev ask dfu; read -r _ || die "no answer"
+    for i in {10..1}; do ev dfu both $i; printf '\r  keep holding POWER + HOME: %2d ' $i; sleep 1; done; printf '\r  now let go of POWER, keep holding HOME      \n'
+    for i in {15..1}; do ev dfu home $i; printf '\r  keep holding HOME: %2d ' $i; sleep 1; [ "$(mode)" = DFU ] && { echo; good "DFU mode, let go"; ev dfu ok; return; }; done
+    ev dfu retry; echo; echo "  Not in DFU mode. The screen must stay black; with a logo or a cable on it, just try again."
   done; die "No DFU mode. Another cable (USB-A, no hub) often helps."
 }
 
@@ -106,25 +108,33 @@ install() {
   - The way back is a full restore to the latest iOS 12 with Finder, iTunes or Legacy iOS Kit.
   - Turn off "Find My iPhone" first. Charge the phone above half.
 T
-  read -r -p "Type yes to go on: " a; [ "$a" = yes ] || die "cancelled, nothing was changed"
+  ev ask yes; read -r -p "Type yes to go on: " a; [ "$a" = yes ] || die "cancelled, nothing was changed"
   mkdir -p work/flash; trap './usb-ssh.sh undo || true' EXIT
   rm -f work/flash/CHECK_OK # the check belongs to this phone and this moment, so it is made every time
-  say "1/3  Looking at the storage (read-only)"; dfu; ./boot-ssh.sh check; ./disk-check.sh; local d st; d=$(ls -d work/flash/check-* | tail -1)
+  ev phase check; say "1/3  Looking at the storage (read-only)"; dfu; ./boot-ssh.sh check; ./disk-check.sh; local d st; d=$(ls -d work/flash/check-* | tail -1)
   st=$(python3 -I third_party/Skeuse/tools/skeuse_gpt.py state "$d/head6.bin" "$d/tail.bin") || die "The partition table could not be read or its two copies differ. Stopping; nothing was changed. Report: $d/report.txt"
   case $st in stock|dualboot|replaced|clean) good "known layout ($st), both copies agree"; echo "$st, checked by ./ios6 $(date +%F)" > work/flash/CHECK_OK;; *) die "Unknown partition layout. Stopping; nothing was changed. Report: $d/report.txt";; esac
-  say "2/3  Partition table"; dfu "restart it out of the last step if needed"; ./boot-ssh.sh install; ./flash-ios6.sh | tee work/flash/run.log
-  if grep -q '^clean GPT written' work/flash/run.log; then say "3/3  Writing iOS 6 (do not touch the cable)"; sleep 5; dfu "the phone restarts by itself first; that is fine"; ./boot-ssh.sh install; ./flash-ios6.sh | tee work/flash/run.log; fi
+  ev phase table; say "2/3  Partition table"; dfu "restart it out of the last step if needed"; ./boot-ssh.sh install; ./flash-ios6.sh | tee work/flash/run.log
+  if grep -q '^clean GPT written' work/flash/run.log; then ev phase write; say "3/3  Writing iOS 6 (do not touch the cable)"; sleep 5; dfu "the phone restarts by itself first; that is fine"; ./boot-ssh.sh install; ./flash-ios6.sh | tee work/flash/run.log; fi
   grep -q '^Flashed' work/flash/run.log || die "The installation did not finish; send work/flash/run.log."
   rm -f work/flash/CHECK_OK
-  say "Installed. Now the first start."; ./usb-ssh.sh undo || true; trap - EXIT; boot
+  ev phase first; say "Installed. Now the first start."; ./usb-ssh.sh undo || true; trap - EXIT; boot
 }
 boot() { built || die "Run ./ios6 setup first."; dfu; ./boot-ios6.sh full; say "iOS 6 is starting."; }
 
+gui() {
+  local py=python3; if ! python3 -c 'import PySide6.QtWidgets' 2>/dev/null; then py=$P/work/gui-venv/bin/python
+    "$py" -c 'import PySide6.QtWidgets' 2>/dev/null || { echo "Getting the window's toolkit (Qt, 85 MB, once)..."; mkdir -p work; python3 -m venv work/gui-venv && work/gui-venv/bin/pip -q install PySide6-Essentials==6.12.1; } || return 1; fi
+  "$py" gui/ios6gui.py
+}
+
 find_tools
-case ${1:-menu} in
+c=${1:-}; [ -n "$c" ] || { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && c=gui || c=menu; }
+case $c in
+  gui) gui || die "The window did not open. On Debian/Ubuntu try: sudo apt install python3-venv libxcb-cursor0. Without it: ./ios6 menu";;
   check) check;; setup) setup;; install) install;; boot) boot;; app) shift; [ $# -gt 0 ] || die "usage: ./ios6 app APP.ipa..."; ./install-ipa.sh "$@";;
-  menu) [ -t 0 ] || { sed -n 2,9p "$0"; exit; }
+  menu) [ -t 0 ] || { sed -n 2,10p "$0"; exit; }
     say "iOS 6 on the iPhone 5s"; built && s="${g}done$n" || s="not done"; printf '  1  set up (download and build): %s\n  2  install on the phone (erases it)\n  3  start iOS 6\n  4  check this computer\n  q  quit\n' "$s"; read -r -p "> " a
     case $a in 1) setup;; 2) install;; 3) boot;; 4) check;; q|"") ;; *) die "1, 2, 3, 4 or q";; esac;;
-  *) sed -n 2,9p "$0"; [ "$1" = help ] || [ "$1" = -h ] || [ "$1" = --help ];;
+  *) sed -n 2,10p "$0"; [ "$1" = help ] || [ "$1" = -h ] || [ "$1" = --help ];;
 esac
