@@ -51,7 +51,13 @@ with open(S(DSC), "r+b") as f:
     name = b"/System/Library/VideoEncoders/H264H4.videoencoder\0"; f.seek(0x814b450); cur = f.read(len(name))
     if cur == name: f.seek(0x814b450 + 35); f.write(b"x"); print("video encoder: the cached one is out of the way")
     else: warn.append(f"video encoder: unexpected name {cur!r}, skipped")
-warn.append("locationd / VirtualAudio keep the N69 id (they need re-signing); affects location and audio routing only")
+# Without its own id in the audio plug-in's list of models there is no microphone.
+p = "Library/Audio/Plug-Ins/HAL/VirtualAudio.plugin/VirtualAudio"; d = bytearray(open(S(p), "rb").read())
+if d[0x20d3d9:0x20d3dd] == b"N69\0":
+    import subprocess
+    d[0x20d3d9:0x20d3dd] = b"N51\0"; put(p, d, 0o755); subprocess.run([os.environ.get("THEOS", os.path.expanduser("~/theos")) + "/toolchain/linux/iphone/bin/ldid", "-S", "-Cadhoc", "-IVirtualAudio", S(p)], check=True); print("board id patched: VirtualAudio")
+elif d[0x20d3d9:0x20d3dd] != b"N51\0": warn.append("VirtualAudio: unexpected bytes, no microphone")
+warn.append("locationd keeps the N69 id (it needs re-signing); affects location only")
 # Wi-Fi: the 5s chip uses the Legacy driver, whose protocol only Apple's own iOS 10 loader speaks. 64-bit programs need dyld64.
 import struct, subprocess, hashlib
 b = bytearray(open(T("usr/libexec/wifiFirmwareLoaderLegacy"), "rb").read()); q = 32

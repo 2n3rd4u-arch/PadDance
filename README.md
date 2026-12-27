@@ -21,7 +21,7 @@ It is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, whic
 | Boot from flash, tethered | works |
 | Display | works, correct colours at 640x1136 |
 | 32-bit programs with 4K pages | works |
-| Audio | works |
+| Audio | works, microphone too |
 | Wi-Fi | works, also after a reboot |
 | Bluetooth | works, no sound over Bluetooth yet |
 | Touch | works; dying after a screen lock is fixed, long use not tested |
@@ -31,7 +31,7 @@ It is a port of [Skeuse](https://github.com/KiwiOnGit/Skeuse) by KiwiOnGit, whic
 | Camera | front works (preview and photos); rear takes 8 MP frames and focuses, picture not checked yet; no flash or torch |
 | Touch ID | works: a finger can be enrolled and unlocks the phone (few tries so far); keeping it over a reboot not tested yet. Enrolling is moody: it needs sharp pictures (clean button, clean finger) |
 | Video decoding | works in hardware: H.264 on the A7's own decoder, 1080p at about 97 pictures/s (12.8 in software), output identical to ffmpeg's; MPEG-4 at 720p 91 pictures/s |
-| Video encoding | hardware H.264: 720p at 74 pictures/s, 48 dB at 8 Mbit/s. **1080p hangs the phone**, cause not known, so anything above 720p is refused; recording in Camera not checked yet |
+| Video encoding | hardware H.264: 720p at 74 pictures/s, 48 dB at 8 Mbit/s. **1080p hangs the phone**, cause not known, so anything above 720p is refused; Camera records 720p video with the rear camera |
 | Cellular | partly: the modem starts by itself, reads the SIM and stays registered (watched for 5 minutes; in an earlier run it fell to "emergency calls only"). Calls, SMS and mobile internet not tested |
 | Everything else (sensors) | not tested |
 

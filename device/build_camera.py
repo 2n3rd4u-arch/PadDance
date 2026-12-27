@@ -2,7 +2,7 @@
 """device/build_camera.py IOS10_ROOT OUT: the iPhone 5s camera out of Skeuse's SE plugin (h6isp_mediacapture.c) and iOS 10.2.1 for iPhone6,1.
 Same kernel driver (AppleH6CamIn), other hardware: ISP firmware "athena", 8 MP rear and 1.2 MP front sensors with their own tuning files and
 modes. The tables below are H6ISPSetfileSelector and getOutputPresets of the 5s's own H6ISP.mediacapture."""
-import glob, gzip, os, subprocess, sys, tempfile
+import glob, gzip, os, re, subprocess, sys, tempfile
 ROOT, OUT = sys.argv[1:]; here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); T = here + "/third_party/Skeuse/tools/ondevice"
 S = "System/Library/"; D = OUT + "/" + S + "MediaCapture/H6ISP"; os.makedirs(D, exist_ok=True)
 SETFILES = (("IMX164_setfile_8121_01XX", 0x6e000, 0x3438), ("IMX164_setfile_8122_01XX", 0x72000, 0x3438), ("IMX149_setfile_8721_01XX", 0xdf000, 0x33d8),
@@ -52,6 +52,16 @@ body("static void choose_isp_preset(", '''static void choose_isp_preset(uint32_t
 }
 ''')
 sub("choose_isp_preset(st->channel, out_w, out_h, &preset);", "choose_isp_preset(st->hw_sensor_id, out_w, out_h, &preset);")
+# The frame rate limits have to reach the ISP (0x208 most, 0x20a least, in 1/256): without them it goes down to 12 pictures/s in a dim room.
+i = s.index("\n}\n", re.search(r"^[^\n;]*\bisp_send_cmd\([^;{]*\{", s, re.M).start()) + 2; s = s[:i] + """
+static void isp_frame_rate(H6Stream *st) {
+    struct { uint32_t r; uint16_t op, pad; uint32_t ch, fps; } hi = {0, 0x208, 0, st->channel, (uint32_t)st->max_fps << 8}, lo = {0, 0x20a, 0, st->channel, (uint32_t)st->min_fps << 8};
+    if (st->max_fps < 1 || st->max_fps > 60 || st->min_fps < 1 || st->min_fps > st->max_fps) return;
+    isp_send_cmd(st->dev->conn, &hi, sizeof hi, "MaxFrameRate"); isp_send_cmd(st->dev->conn, &lo, sizeof lo, "MinFrameRate");
+}
+""" + s[i:]
+sub("        if (st->ae_enabled) {\n            struct __attribute__((packed)) { uint32_t r; uint16_t op, pad; uint32_t ch; }\n                c200", "        isp_frame_rate(st);\n        if (st->ae_enabled) {\n            struct __attribute__((packed)) { uint32_t r; uint16_t op, pad; uint32_t ch; }\n                c200")
+sub("        st->min_fps = v;\n", "        st->min_fps = v; if (st->running) isp_frame_rate(st);\n"); sub("        st->max_fps = v;\n", "        st->max_fps = v; if (st->running) isp_frame_rate(st);\n")
 sub("bool still = sw == 4032 && sh == 3024 && w == 3264 && h == 2448;", "bool still = false; /* sensor and photo are both 3264x2448 */")
 s = s.replace("4032", "3264").replace("3024", "2448")
 if os.environ.get("REAR_ROTATE180") != "1":
