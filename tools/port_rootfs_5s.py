@@ -72,14 +72,6 @@ LDID = os.path.join(os.environ.get("THEOS", os.path.expanduser("~/theos")), "too
 put(WL, b, 0o755); ent = subprocess.run([LDID, "-e", T(WL)], capture_output=True, check=True).stdout
 open("work/device/wifi.ent", "wb").write(ent); subprocess.run([LDID, "-Swork/device/wifi.ent", S(WL)], check=True)
 p = f"{LD}/com.apple.wifiFirmwareLoader.plist"; d = plistlib.load(open(S(p), "rb")); d.update(ProgramArguments=["/" + WL], ThrottleInterval=10); put(p, plistlib.dumps(d))
-# Location and compass: locationd must know the board, or it gives neither. Then it also starts its GPS client over the modem, which crashes iOS 10's CommCenter:
-# leave out that one call (qmi::Client::start) and hide the modem's services from it (libA5sLocGuard).
-LO = "usr/libexec/locationd"; ent = subprocess.run([LDID, "-e", S(LO)], capture_output=True, check=True).stdout; b = bytearray(open(S(LO), "rb").read())
-assert b[0x38a07d:0x38a081] == b"N69\0" and b[0x2ee31e:0x2ee322] == bytes.fromhex("43f0d8ed"), "not the 6.1.4 locationd"
-b[0x38a07d:0x38a081] = b"N51\0"; b[0x2ee31e:0x2ee322] = bytes.fromhex("00bf00bf"); put(LO, b, 0o755)
-open("work/device/location.ent", "wb").write(ent); subprocess.run([LDID, "-Swork/device/location.ent", S(LO)], check=True)
-put("usr/lib/libA5sLocGuard.dylib", open("work/device/libA5sLocGuard.dylib", "rb").read(), 0o755)
-p = f"{LD}/com.apple.locationd.plist"; d = plistlib.load(open(S(p), "rb")); d.setdefault("EnvironmentVariables", {})["DYLD_INSERT_LIBRARIES"] = "/usr/lib/libA5sLocGuard.dylib"; put(p, plistlib.dumps(d))
 # On a fresh data partition configd can leave en0 associated without starting DHCP; retry it at boot.
 put("usr/libexec/a5s_wifi_dhcp.sh", open("device/a5s_wifi_dhcp.sh", "rb").read(), 0o755)
 put("usr/libexec/a5s_wifi_link", open("work/device/a5s_wifi_link", "rb").read(), 0o755)
@@ -131,6 +123,14 @@ print("IPA install over USB")
 C = "work/device/cellular"; MS = "Library/MobileSubstrate/DynamicLibraries"
 for r, _, fs in os.walk(f"{C}/clients"):
     for n in fs: f = os.path.join(r, n); q = os.path.relpath(f, f"{C}/clients"); put(q, open(f, "rb").read(), os.stat(S(q)).st_mode & 0o7777)
+# Location and compass (after the cellular step, which brings its own signed copy of locationd): locationd must know the board, or it gives neither. Then it also starts its GPS client over the modem, which crashes iOS 10's CommCenter:
+# leave out that one call (qmi::Client::start) and hide the modem's services from it (libA5sLocGuard).
+LO = "usr/libexec/locationd"; ent = subprocess.run([LDID, "-e", S(LO)], capture_output=True, check=True).stdout; b = bytearray(open(S(LO), "rb").read())
+assert b[0x38a07d:0x38a081] == b"N69\0" and b[0x2ee31e:0x2ee322] == bytes.fromhex("43f0d8ed"), "not the 6.1.4 locationd"
+b[0x38a07d:0x38a081] = b"N51\0"; b[0x2ee31e:0x2ee322] = bytes.fromhex("00bf00bf"); put(LO, b, 0o755)
+open("work/device/location.ent", "wb").write(ent); subprocess.run([LDID, "-Swork/device/location.ent", S(LO)], check=True)
+put("usr/lib/libA5sLocGuard.dylib", open("work/device/libA5sLocGuard.dylib", "rb").read(), 0o755)
+p = f"{LD}/com.apple.locationd.plist"; d = plistlib.load(open(S(p), "rb")); d.setdefault("EnvironmentVariables", {})["DYLD_INSERT_LIBRARIES"] = "/usr/lib/libA5sLocGuard.dylib"; put(p, plistlib.dumps(d))
 for n in os.listdir(C):
     if n.startswith("SkeuseCT"): put(f"{MS}/{n}", open(f"{C}/{n}", "rb").read(), 0o755)
 # Call states: iOS 10 numbers and announces them differently (device/calls/A5sCTCalls.c).
@@ -188,3 +188,4 @@ if b"# a5s-ota-block" not in hosts:
     hosts += b"\n# a5s-ota-block\n" + b"".join(f"0.0.0.0 {n}\n".encode() for n in ("mesu.apple.com", "updates.cdn-apple.com", "appldnld.apple.com", "oscdn.apple.com"))
     put(H, hosts, 0o644)
 json.dump(own, open(a.owners, "w")); print("\n".join("WARNING: " + x for x in warn))
+assert open(S(LO), "rb").read()[0x38a07d:0x38a081] == b"N51\0", "a later step replaced the patched locationd"
