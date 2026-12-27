@@ -32,7 +32,7 @@ find_tools() {
 check() {
   MISSING=; say "This computer"
   [ "$(uname -sm)" = "Linux x86_64" ] && good "Linux x86_64" || bad "Linux on a 64-bit Intel/AMD computer (a virtual machine often loses the phone in DFU mode)"
-  local c p; for c in git:git curl:curl python3:python3 bsdtar:libarchive-tools xz:xz-utils ssh:openssh-client iproxy:libusbmuxd-tools usbmuxd:usbmuxd ss:iproute2 lsmod:kmod xxd:xxd sha1sum:coreutils; do
+  local c p; for c in git:git curl:curl python3:python3 bsdtar:libarchive-tools xz:xz-utils ssh:openssh-client iproxy:libusbmuxd-tools usbmuxd:usbmuxd ss:iproute2 lsmod:kmod xxd:xxd openssl:openssl sha1sum:coreutils; do
     p=${c#*:}; c=${c%%:*}; command -v "$c" >/dev/null && good "$c" || bad "$c (Debian/Ubuntu package: $p)"; done
   python3 -c 'import venv, ensurepip' 2>/dev/null && good "python3 venv" || bad "python3 venv (Debian/Ubuntu package: python3-venv)"
   local free; free=$(df -Pk "$P" | awk 'NR==2{print int($4/1048576)}')

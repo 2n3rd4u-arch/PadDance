@@ -40,6 +40,8 @@ echo "checked" > work/flash/CHECK_OK
 ./usb-ssh.sh undo                             # the normal usbmuxd again
 ```
 
+`./flash-ios6.sh --yes` skips the ERASE questions, for your own scripts.
+
 ## Boot
 
 ```sh

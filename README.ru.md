@@ -61,6 +61,8 @@ Touch ID и сотовая связь после установки требую
 - **Окно не открывается:** в Debian/Ubuntu `sudo apt install python3-venv libxcb-cursor0`; `./ios6 menu` работает и без него.
 - **Не входит в DFU:** экран должен оставаться чёрным. Попробуйте порт USB-A без хаба и другой кабель.
 - **«iBEC did not come up» или нет SSH:** переподключите кабель, снова войдите в DFU и повторите команду.
+- **Телефон то и дело отваливается от USB:** так бывает из-за модуля ядра `apple_mfi_fastcharge`. `sudo modprobe -r apple_mfi_fastcharge` выгрузит его до перезагрузки.
+- **В виртуальной машине `gaster` зависает или USB сбрасывается:** эмуляция USB в QEMU не справляется. Запускайте прямо на компьютере.
 - **Шаг сборки упал:** причина в `work/logs/`. Исправьте и снова запустите `./ios6 setup`.
 - **Вернуть iOS 12:** Finder, iTunes или [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit).
 

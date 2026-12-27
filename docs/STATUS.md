@@ -9,12 +9,13 @@ Measured on one iPhone6,1.
 | 32-bit programs with 4K pages | works |
 | Audio | works, microphone too |
 | Processor speed | full 1.3 GHz when needed. Before `device/a5s_clock.c` it stayed near 300 MHz whenever something moved on the screen |
-| Wi-Fi | works, also after a reboot |
+| Wi-Fi | works, also after a reboot; a small daemon asks for an address when a joined network gave none |
 | Bluetooth | works, no sound over Bluetooth yet |
-| Touch | works; dying after a screen lock is fixed, long use not tested |
+| Touch | works; dying after a screen lock is fixed (the fix is loaded when `backboardd` starts), long use not tested |
 | Location | not working, turned off |
 | GPU acceleration | works: the screen and OpenGL ES 2.0 run on Apple's native A7 driver (`device/`); games not tested |
 | Installing IPAs | works over USB: `./install-ipa.sh APP.ipa` (32-bit, iOS 6 or older, not App Store encrypted) |
+| System updates | turned off, so that iOS 6 does not offer or load iOS 12 |
 | Camera | front works (preview and photos); rear takes 8 MP frames and focuses, records 720p at 24 pictures/s with sound; no flash or torch |
 | Touch ID | works: a finger can be enrolled and unlocks the phone (few tries so far); fingers survive a reboot. Enrolling is moody: it needs sharp pictures (clean button, clean finger) |
 | Safari | iOS 10's WebKit draws the pages (Skeuse). Google, Wikipedia and GitHub open, scroll and follow links; sites that need newer JavaScript stay blank, YouTube among them (`Unexpected token '.'`) |

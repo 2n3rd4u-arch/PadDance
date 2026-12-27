@@ -73,6 +73,10 @@ LDID = os.path.join(os.environ.get("THEOS", os.path.expanduser("~/theos")), "too
 put(WL, b, 0o755); ent = subprocess.run([LDID, "-e", T(WL)], capture_output=True, check=True).stdout
 open("work/device/wifi.ent", "wb").write(ent); subprocess.run([LDID, "-Swork/device/wifi.ent", S(WL)], check=True)
 p = f"{LD}/com.apple.wifiFirmwareLoader.plist"; d = plistlib.load(open(S(p), "rb")); d.update(ProgramArguments=["/" + WL], ThrottleInterval=10); put(p, plistlib.dumps(d))
+# On a fresh data partition configd can leave en0 associated without starting DHCP; retry it at boot.
+put("usr/libexec/a5s_wifi_dhcp.sh", open("device/a5s_wifi_dhcp.sh", "rb").read(), 0o755)
+put("usr/libexec/a5s_wifi_link", open("work/device/a5s_wifi_link", "rb").read(), 0o755)
+put(f"{LD}/com.a5s.wifi-dhcp.plist", open("device/com.a5s.wifi-dhcp.plist", "rb").read())
 # Bluetooth: BCM43342A1 "Chardonnay" firmware out of iOS 10's BlueTool; script names are the device tree's product-id (N51AP).
 bt = open(T("usr/sbin/BlueTool"), "rb").read(); BD, ID = "private/etc/bluetool", "dcd1fcb1ee141995ffe4c593b7fdce9a30b5ab01"
 HCD = (("2393_Chardonnay_OS_MUR", 0xf082a, 68645, "55afbd4d5e42525b"), ("2394_Chardonnay_OS_TDK", 0x101450, 68642, "3124cbd3d66d4918"), ("2395_Chardonnay_OS_USI", 0x112073, 68642, "093f3ad67b1c2dc7"))
@@ -91,7 +95,9 @@ for t in ("gpu", "camera", "video"):   # video: the A7's own H.264/MPEG-4 decode
 print("camera: 5s ISP firmware, sensor files and plugin")
 put(f"{LD}/com.a5s.glcd.plist", open("device/com.a5s.glcd.plist", "rb").read())
 put(f"{LD}/com.a5s.clock.plist", open("device/com.a5s.clock.plist", "rb").read()); put("usr/libexec/a5s_clock", open("work/device/a5s_clock", "rb").read(), 0o755); print("processor clock: goes by the load")
-p = f"{LD}/com.apple.backboardd.plist"; d = plistlib.load(open(S(p), "rb")); d["EnvironmentVariables"].update(CA_NO_ACCEL="0", CA_ENABLE_OGL="1"); put(p, plistlib.dumps(d)); print("backboardd: draws with the GPU")
+# Load the touch fix at launch in both rendering modes. With the GPU screen on, libSkeuSECompat's copy
+# is loaded with the renderer, which can be too late for the driver's DisablePowerForUILock query.
+p = f"{LD}/com.apple.backboardd.plist"; d = plistlib.load(open(S(p), "rb")); d["EnvironmentVariables"].update(CA_NO_ACCEL="0", CA_ENABLE_OGL="1", DYLD_INSERT_LIBRARIES="/usr/lib/libA5sTouch.dylib"); put(p, plistlib.dumps(d)); print("backboardd: draws with the GPU, with the touch fix loaded at launch")
 # Safari: the page engine and its TLS helper with our fixes (device/build_web.py), a small tweak (device/build_safari.py), and iOS 10's colour profiles: without the grey ones Google's pages end the engine.
 n = 0
 for r, _, fs in os.walk(T("System/Library/ColorSync")):
@@ -159,4 +165,11 @@ os.makedirs(S(OFF), exist_ok=True); own[OFF] = [0, 0, 0o755, stat.S_IFDIR]
 # securityd10 opens the same /private/var/Keychains as iOS 6's securityd, which then calls the file corrupt and starts an empty one: all passwords gone.
 for x in ("com.skeuse.seploader", "com.skeuse.aoploader", "com.skeuse.mtlcd", "com.skeuse.securityd10"):
     if os.path.exists(S(f"{LD}/{x}.plist")): os.rename(S(f"{LD}/{x}.plist"), S(f"{OFF}/{x}.plist")); own[f"{OFF}/{x}.plist"] = own.pop(f"{LD}/{x}.plist"); print("disabled:", x)
+# Keep the image on iOS 6.1.4: disable OTA update services and sink Apple's update endpoints.
+for x in ("com.apple.softwareupdateservicesd", "com.apple.mobile.softwareupdated", "com.apple.OTATaskingAgent"):
+    if os.path.exists(S(f"{LD}/{x}.plist")): os.rename(S(f"{LD}/{x}.plist"), S(f"{OFF}/{x}.plist")); own[f"{OFF}/{x}.plist"] = own.pop(f"{LD}/{x}.plist"); print("disabled:", x)
+H = "private/etc/hosts"; hosts = open(S(H), "rb").read()
+if b"# a5s-ota-block" not in hosts:
+    hosts += b"\n# a5s-ota-block\n" + b"".join(f"0.0.0.0 {n}\n".encode() for n in ("mesu.apple.com", "updates.cdn-apple.com", "appldnld.apple.com", "oscdn.apple.com"))
+    put(H, hosts, 0o644)
 json.dump(own, open(a.owners, "w")); print("\n".join("WARNING: " + x for x in warn))

@@ -61,6 +61,8 @@ Numbers and details: [docs/STATUS.md](docs/STATUS.md). Touch ID and cellular nee
 - **The window does not open:** on Debian/Ubuntu `sudo apt install python3-venv libxcb-cursor0`; `./ios6 menu` works without it.
 - **No DFU mode:** the screen must stay black. Try a USB-A port without a hub, and another cable.
 - **"iBEC did not come up" or no SSH:** replug the cable, enter DFU mode again and repeat the command.
+- **The phone drops off USB again and again:** the kernel module `apple_mfi_fastcharge` can do that. `sudo modprobe -r apple_mfi_fastcharge` unloads it until the next restart.
+- **`gaster` hangs or USB resets in a virtual machine:** QEMU's USB emulation is not good enough for this. Use a computer directly.
 - **A setup step failed:** the reason is in `work/logs/`. Fix it and run `./ios6 setup` again.
 - **Back to iOS 12:** restore with Finder, iTunes or [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit).
 
@@ -71,6 +73,6 @@ For an [issue](https://github.com/RosemGuy/Sundance/issues), add the log, but re
 - [KiwiOnGit/Skeuse](https://github.com/KiwiOnGit/Skeuse): the original port, kernel patches, overlay and tools
 - [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) and the authors of the tools it bundles
 - [Theos SDKs](https://github.com/theos/sdks) and [L1ghtmann's iOS toolchain](https://github.com/L1ghtmann/llvm-project)
-- 5s port by RosemaryDude, written with Claude Code
+- 5s port by RosemaryDude, written with Claude Code; touch, Wi-Fi and installer fixes by [lvyufeng](https://github.com/lvyufeng)
 
 No Apple files are included; the scripts download them from Apple. GPL-2.0, like Skeuse. Not affiliated with Apple. The name is Apple's own codename for iOS 6.0.
