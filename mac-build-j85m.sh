@@ -35,14 +35,14 @@ keys() { [ -s boot/keys.txt ] || { mkdir -p boot; PRODUCT=iPad4,7 python3 -I too
 case "${1:-kernel}" in
   kernel)
     keys; clonekit
-    run 'python3 -m venv venv 2>/dev/null || true; venv/bin/pip install -q pyimg4==0.8.9 remotezip numpy capstone unicorn zstandard
+    run 'python3 -m venv venv 2>/dev/null || true; venv/bin/pip install -q pyimg4 remotezip numpy capstone unicorn zstandard
          git -C third_party/Skeuse checkout -q d1459a9 2>/dev/null || git clone -q https://github.com/KiwiOnGit/Skeuse third_party/Skeuse
          ./prepare-j85m.sh && ./build-iboot-j85m.sh && ./build-kernel-j85m.sh'
     echo "done: boot/iBSS.j85m.img4 boot/iBEC.j85m{,.full}.img4 boot/kernel.j85m.stage{1,2,3}.img4";;
   rootfs)
     echo "Rootfs needs Theos (Linux clang) + 3 IPSWs in ipsw/ - this runs the full ./ios6-style setup inside the container."
     keys; clonekit
-    run 'python3 -m venv venv; venv/bin/pip install -q pyimg4==0.8.9 remotezip numpy capstone unicorn zstandard
+    run 'python3 -m venv venv; venv/bin/pip install -q pyimg4 remotezip numpy capstone unicorn zstandard
          export THEOS=$PWD/third_party/theos; mkdir -p $THEOS/toolchain $THEOS/sdks work/dl
          [ -x $THEOS/toolchain/linux/iphone/bin/clang ] || {
            curl -fL -sS -o work/dl/clang.tar.xz https://github.com/L1ghtmann/llvm-project/releases/download/test-210562a/iOSToolchain-x86_64.tar.xz

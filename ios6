@@ -14,7 +14,7 @@ ev() { [ -z "${IOS6_GUI:-}" ] || printf '@@%s\n' "$*"; } # progress for gui/ios6
 if [ -t 1 ] && [ -z "${IOS6_GUI:-}" ]; then b=$'\e[1m' g=$'\e[32m' r=$'\e[31m' y=$'\e[33m' n=$'\e[0m'; else b= g= r= y= n=; fi
 say() { echo "$b$*$n"; }; good() { echo "  ${g}ok$n      $*"; }; bad() { echo "  ${r}missing$n $*"; MISSING=1; }; note() { echo "  ${y}note$n    $*"; }; die() { echo "$r$*$n" >&2; exit 1; }
 
-PKGS="pyimg4==0.8.9 remotezip numpy capstone unicorn zstandard"
+PKGS="pyimg4 remotezip numpy capstone unicorn zstandard"
 SKEUSE=d1459a9a1c42df5db1ca741c086121dac2faadc6; KITREV=63179c3b4fe9d070bb0026f76feff8e763d1f37d
 CLANG=https://github.com/L1ghtmann/llvm-project/releases/download/test-210562a/iOSToolchain-x86_64.tar.xz; CLANGSUM=a72a7a577e2fbe2838b6b5e9c72034fa7d114af96f0e1d4b016f18730ce4056e
 SDK=https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz; SDKSUM=5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb

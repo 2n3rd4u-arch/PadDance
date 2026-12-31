@@ -52,7 +52,7 @@ ensure_tools() { # Skeuse, Legacy iOS Kit, Theos, venv - same pinned sources as 
     git init -q "$KIT"; git -C "$KIT" fetch -q --depth 1 https://github.com/LukeZGD/Legacy-iOS-Kit $KITREV; git -C "$KIT" checkout -q $KITREV; ev step kit ok
   else ev step kit ok; fi
   ev step venv run
-  [ -x venv/bin/python ] && venv/bin/python -c 'import pyimg4, remotezip, numpy, capstone, unicorn, zstandard' 2>/dev/null || { python3 -m venv venv; venv/bin/pip install -q pyimg4==0.8.9 remotezip numpy capstone unicorn zstandard; }
+  [ -x venv/bin/python ] && venv/bin/python -c 'import pyimg4, remotezip, numpy, capstone, unicorn, zstandard' 2>/dev/null || { python3 -m venv venv; venv/bin/pip install -q pyimg4 remotezip numpy capstone unicorn zstandard; }
   ev step venv ok
   if [ -z "${THEOS:-}" ]; then
     ev step theos run
