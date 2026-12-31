@@ -234,5 +234,16 @@ if os.path.isdir(os.path.join(DONOR, MUS)):
     _mi = f"Applications/Music~ipad.app/Info.plist"; _md = plistlib.load(open(S(_mi), "rb")); _md.pop("LSRequiresIPhoneOS", None); put(_mi, plistlib.dumps(_md), 0o644)   # iPad SpringBoard app discovery filters this donor bundle with the key present (verified live)
     if os.path.lexists(S("Applications/Music.app")): os.remove(S("Applications/Music.app"))
     link("Applications/Music.app", "Music~ipad.app"); print("Music: iPad donor + Music.app symlink")
+else: warn.append("Music~ipad.app not in donor (run tools/extract_ipad613.py); iPhone Music would ship scaled - refusing to stay silent about it")
+# Cydia (from the Skeuse overlay): make the bundle's executable bit + ownership explicit in the image so a
+# fresh flash launches it (live-found: on an updated-on-device rootfs Cydia needed chown root + chmod 755).
+# Icon-cache clearing is runtime-only (fresh images have no cache); after any live bundle swap on a running
+# device, delete com.apple.icons.cache/sharedimagecache/IconState.plist and killall SpringBoard (see docs).
+CY = "Applications/Cydia.app"
+if os.path.isdir(S(CY)):
+    _cyb = f"{CY}/Cydia"
+    if os.path.exists(S(_cyb)): put(_cyb, open(S(_cyb), "rb").read(), 0o755); print("Cydia: binary re-put root:755 (owners entry fixed)")
+    else: warn.append("Cydia.app present but binary missing")
+else: warn.append("Cydia.app missing from stage (Skeuse overlay did not add it?)")
 json.dump(own, open(a.owners, "w")); print("\n".join("WARNING: " + x for x in warn))
 assert open(S(LO), "rb").read()[0x38a07d:0x38a081] == b"J85m", "a later step replaced the patched locationd"
