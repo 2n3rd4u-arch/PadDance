@@ -42,9 +42,11 @@ Details and notes: [docs/PORT_J85M.md](docs/PORT_J85M.md).
 
 ## Credits
 
-- [RosemGuy/Sundance](https://github.com/RosemGuy/Sundance): The 5s port and installer architecture
-- [KiwiOnGit/Skeuse](https://github.com/KiwiOnGit/Skeuse): The original port, kernel patches, overlay and tools
-- [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) and bundled tool authors
-- [Theos SDKs](https://github.com/theos/sdks) and [lvyufeng](https://github.com/lvyufeng)
+- [RosemGuy/Sundance](https://github.com/RosemGuy/Sundance): The iPhone 5s port and installer framework
+- [KiwiOnGit/Skeuse](https://github.com/KiwiOnGit/Skeuse): The original port (iOS 6 on A7), kernel patches, overlay, and tools
+- [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) and authors of its bundled tools (`img4`, `iBoot64Patcher`, `gaster`, `irecovery`, `hfsplus`, `tsschecker`, etc.)
+- [Theos SDKs](https://github.com/theos/sdks) and [L1ghtmann's iOS toolchain](https://github.com/L1ghtmann/llvm-project)
+- iPhone 5s port by RosemaryDude; touch, Wi-Fi, and installer fixes by [lvyufeng](https://github.com/lvyufeng)
+- iPad mini 3 (`j85m`, `iPad4,7`) port adaptation, tooling (`tools/*_j85m.py`), and script twins (`*-j85m.sh`) developed for PadDance, supporting both native Linux and macOS.
 
 No Apple files are included; scripts download them from Apple. GPL-2.0, like Skeuse and Sundance. Not affiliated with Apple.
