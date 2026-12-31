@@ -17,7 +17,7 @@ PadDance is a port of [Sundance](https://github.com/RosemGuy/Sundance) (and [Ske
 
 ## Install
 
-You need Linux (or macOS with Docker/Colima) on a 64-bit computer, 30 GB of free space, and a Lightning cable.
+You need MacOS on a 64-bit computer, 30 GB of free space, and a Lightning cable.
 
 ```sh
 git clone https://github.com/2n3rd4u-arch/Sundance-iPadMini3 PadDance
@@ -47,6 +47,6 @@ Details and notes: [docs/PORT_J85M.md](docs/PORT_J85M.md).
 - [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) and authors of its bundled tools (`img4`, `iBoot64Patcher`, `gaster`, `irecovery`, `hfsplus`, `tsschecker`, etc.)
 - [Theos SDKs](https://github.com/theos/sdks) and [L1ghtmann's iOS toolchain](https://github.com/L1ghtmann/llvm-project)
 - iPhone 5s port by RosemaryDude; touch, Wi-Fi, and installer fixes by [lvyufeng](https://github.com/lvyufeng)
-- iPad mini 3 (`j85m`, `iPad4,7`) port adaptation, tooling (`tools/*_j85m.py`), and script twins (`*-j85m.sh`) developed for PadDance, supporting both native Linux and macOS.
+- iPad mini 3 (`j85m`, `iPad4,7`) port by 2N3RD4U, tooling (`tools/*_j85m.py`), and script twins (`*-j85m.sh`) developed for PadDance, supporting macOS, wriiten by Opencode.
 
 No Apple files are included; scripts download them from Apple. GPL-2.0, like Skeuse and Sundance. Not affiliated with Apple.
