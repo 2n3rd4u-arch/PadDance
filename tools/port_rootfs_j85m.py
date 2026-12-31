@@ -18,21 +18,9 @@ def put(rel, data, mode=0o644):
 def link(rel, to):
     if os.path.lexists(S(rel)): os.remove(S(rel))
     os.symlink(to, S(rel)); own[rel] = [0, 0, 0o755, stat.S_IFLNK]
-# Verified on hardware: SpringBoard looks up the exact-case DT compatible (J85mAP) and falls back to default;
-# case variants collide on case-insensitive APFS and must not be seeded. Content is the iPad default config
-# (iPad iconState/layout with full hardware capabilities including gyroscope, hall-effect sensor, and multitasking gestures)
-# with device-name corrected and the dock apps merged into the home grid (iPad idiom has no dock and ignores buttonBar, so
-# Mail/Safari/Music would otherwise never appear on the Home screen).
-capsd = plistlib.load(open(S(f"{SB}/default~ipad.plist"), "rb")); capsd["capabilities"]["device-name"] = "iPad"
-_ic = capsd["iconState"]; _grid = _ic["iconLists"][0]
-for _app in reversed(_ic.get("buttonBar") or []):
-    if _app not in _grid: _grid.insert(0, _app)
-_ic["buttonBar"] = []
-caps = plistlib.dumps(capsd)
-for n in ("J85mAP", "default", "default~ipad"): put(f"{SB}/{n}.plist", caps)
 for n in ("J85m", "J85", "iPad4,7"):
     for d in (MT, TUN): link(f"{d}/{n}", "N69")
-print("capabilities, MediaToolbox, audio tunings: J85m/J85/iPad4,7 <- N69 (candidate board names; verify on hardware)")
+print("MediaToolbox, audio tunings: J85m/J85/iPad4,7 <- N69 (candidate board names; verify on hardware)")
 from camera_720p import fix
 p = f"{MT}/N69/AVCaptureSession.plist"; put(p, fix(open(S(p), "rb").read())); print("camera capture-session limits: 720p cap copied from the 5s step (inert until a camera plugin exists)")
 fw = "usr/share/firmware/multitouch"; got = []
@@ -189,6 +177,20 @@ def transplant(rel):
             else: put(q, open(f, "rb").read(), os.stat(f).st_mode & 0o7777)
     print("transplanted from iPad donor:", rel)
 transplant("System/Library/CoreServices/SpringBoard.app")
+# Verified on hardware: SpringBoard looks up the exact-case DT compatible (J85mAP) and falls back to default;
+# case variants collide on case-insensitive APFS and must not be seeded. Content is the iPad default config
+# (iPad iconState/layout with full hardware capabilities including gyroscope, hall-effect sensor, and multitasking gestures)
+# with device-name corrected and the dock apps merged into the home grid (iPad idiom has no dock and ignores buttonBar, so
+# Mail/Safari/Music would otherwise never appear on the Home screen).
+capsd = plistlib.load(open(S(f"{SB}/default~ipad.plist"), "rb")) if os.path.exists(S(f"{SB}/default~ipad.plist")) else plistlib.load(open(S(f"{SB}/iPadSimulator.plist"), "rb"))
+capsd["capabilities"]["device-name"] = "iPad"
+_ic = capsd["iconState"]; _grid = _ic["iconLists"][0]
+for _app in reversed(_ic.get("buttonBar") or []):
+    if _app not in _grid: _grid.insert(0, _app)
+_ic["buttonBar"] = []
+caps = plistlib.dumps(capsd)
+for n in ("J85mAP", "default", "default~ipad"): put(f"{SB}/{n}.plist", caps)
+print("SpringBoard capabilities seeded: J85mAP, default, default~ipad")
 transplant("System/Library/PrivateFrameworks/SpringBoardUI.framework")
 transplant("Applications/MobileSafari.app")   # iPad Safari: the iPhone binary crash-loops in iPad idiom (nil TabBar piece keys); donor app + libA5sSafari tweak verified working (HTTPS via Skeuse engine)
 # iPad Settings (locales + About): the iPhone Preferences.app ships only *~iphone.strings (General~iphone,
