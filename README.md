@@ -38,6 +38,12 @@ After every power-off: **Start iOS 6** via `./ios6-j85m.sh boot`.
 | 🟡 With limits | Screen rotation, (parts of the screen splits instead of rotating), (Safari (older JS support), Bluetooth (no sound), location and compass (Wi-Fi based) |
 | ❌ Not yet | Touch ID, Camera, Cellular (Wi-Fi only device), Light sensor, starting without a computer |
 
+## <b>TODO</B>
+- [ ] Working Screen Rotation
+- [ ] Touch ID
+- [ ] Cameras
+
+
 Details and notes: [docs/PORT_J85M.md](docs/PORT_J85M.md).
 
 ## Credits
