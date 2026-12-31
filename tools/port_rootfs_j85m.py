@@ -208,6 +208,14 @@ transplant("Applications/Preferences.app")
 for _b in ("KeyboardSettings.bundle", "AccessibilitySettings.bundle", "AirPortSettings.bundle", "MobileSafariSettings.bundle", "Wallpaper.bundle", "VPNPreferences.bundle"):
     transplant(f"System/Library/PreferenceBundles/{_b}")
 print("Settings: iPad donor Preferences.app + pane bundles (locale lists, keyboards, About strings/layout in ~ipad idiom)")
+# Setup.app is NOT transplanted wholesale (the Skeuse overlay's iPhone Setup may carry activation patches);
+# add only the donor's *~ipad images the stage lacks: SetupNew@2x~ipad (welcome 'seed' picture), clouds, linen.
+for _r, _ds, _fs in os.walk(os.path.join(DONOR, "Applications/Setup.app")):
+    for _n in _fs:
+        if "~ipad" not in _n: continue
+        _rel = os.path.join("Applications/Setup.app", os.path.relpath(os.path.join(_r, _n), os.path.join(DONOR, "Applications/Setup.app")))
+        if not os.path.lexists(S(_rel)): put(_rel, open(os.path.join(_r, _n), "rb").read(), os.stat(os.path.join(_r, _n)).st_mode & 0o7777)
+print("Setup: donor ~ipad images added (SetupNew seed picture, clouds, linen)")
 transplant("Library/Wallpaper/iPad")
 MUS = "Applications/Music~ipad.app"
 if os.path.isdir(os.path.join(DONOR, MUS)):
