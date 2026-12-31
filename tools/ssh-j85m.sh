@@ -1,4 +1,9 @@
 # sourced: R CMD... runs CMD on the phone's SSH ramdisk. Picks the 5s when another iPhone is connected too.
+_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+if [ -z "${KIT:-}" ]; then
+  for d in "$HOME/Legacy-iOS-Kit" "$(dirname "$_ROOT")/Legacy-iOS-Kit-main" "$(dirname "$_ROOT")/Legacy-iOS-Kit" "$_ROOT/third_party/Legacy-iOS-Kit" "$_ROOT/../Legacy-iOS-Kit-main"; do
+    [ -x "$d/bin/macos/img4" ] || [ -x "$d/bin/linux/x86_64/img4" ] && { KIT=$d; break; }; done
+fi
 K=${KIT:-$HOME/Legacy-iOS-Kit}; B=$K/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && B=${B%linux/x86_64}macos
 R() {
   local up; if command -v ss >/dev/null; then ss -ltn | grep -q ':2242 ' && up=1; else lsof -iTCP:2242 -sTCP:LISTEN >/dev/null 2>&1 && up=1; fi

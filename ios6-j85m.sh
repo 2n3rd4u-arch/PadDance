@@ -34,7 +34,7 @@ gui() { # PySide6 needs Python >= 3.10: the stock `python3` on macOS may be olde
   "$py" gui/ios6gui.py
 }
 if [ -z "${KIT:-}" ]; then
-  for d in "$HOME/Legacy-iOS-Kit" "$(dirname "$PWD")/Legacy-iOS-Kit-main" "$(dirname "$PWD")/Legacy-iOS-Kit"; do
+  for d in "$HOME/Legacy-iOS-Kit" "$(dirname "$PWD")/Legacy-iOS-Kit-main" "$(dirname "$PWD")/Legacy-iOS-Kit" "$PWD/third_party/Legacy-iOS-Kit" "$PWD/../Legacy-iOS-Kit-main"; do
     [ -x "$d/bin/macos/img4" ] || [ -x "$d/bin/linux/x86_64/img4" ] && { KIT=$d; break; }; done
 fi
 export KIT=${KIT:-$HOME/Legacy-iOS-Kit}
@@ -52,7 +52,15 @@ ensure_tools() { # Skeuse, Legacy iOS Kit, Theos, venv - same pinned sources as 
     git init -q "$KIT"; git -C "$KIT" fetch -q --depth 1 https://github.com/LukeZGD/Legacy-iOS-Kit $KITREV; git -C "$KIT" checkout -q $KITREV; ev step kit ok
   else ev step kit ok; fi
   ev step venv run
-  [ -x venv/bin/python ] && venv/bin/python -c 'import pyimg4, remotezip, numpy, capstone, unicorn, zstandard' 2>/dev/null || { python3 -m venv venv; venv/bin/pip install -q pyimg4 remotezip numpy capstone unicorn zstandard; }
+  # setup must not use Apple's stock python3 (3.8 on macOS): pip resolves it to
+  # pyimg4 0.8.6, whose LZSS decompression corrupts the kernelcache (the raw file
+  # starts "om  " instead of the Mach-O magic, and port_fine.py then dies with a
+  # huge struct.error offset). Require >=3.10 and pyimg4>=0.8.9, recreating a bad venv.
+  local pybin=; for c in python3.13 python3.12 python3.11 python3.10 python3.14 python3; do command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null && { pybin=$c; break; }; done
+  [ -n "$pybin" ] || die "Python >= 3.10 not found for the venv (stock macOS python3 is 3.8 and its pyimg4 0.8.6 corrupts kernel decompression); brew install python@3.13, then run setup again."
+  if ! { [ -x venv/bin/python ] && venv/bin/python -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' && venv/bin/python -c 'import pyimg4, remotezip, numpy, capstone, unicorn, zstandard; from importlib.metadata import version; v=[int(x) for x in version("pyimg4").split(".")]; assert v[:3] >= [0, 8, 9], version("pyimg4")' ; } 2>/dev/null; then
+    rm -rf venv; "$pybin" -m venv venv; venv/bin/pip install -q -U pip; venv/bin/pip install -q 'pyimg4>=0.8.9' remotezip numpy capstone unicorn zstandard;
+  fi
   ev step venv ok
   if [ -z "${THEOS:-}" ]; then
     ev step theos run
@@ -97,6 +105,7 @@ case "${1:-}" in
     echo "setup done. Next: ./ios6-j85m.sh install (erases the iPad)";;
   install)
     BIN=$KIT/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && BIN=$KIT/bin/macos
+    [ -x "$BIN/irecovery" ] || die "irecovery not found at $BIN/irecovery - Legacy iOS Kit not found (set KIT=/path/to/Legacy-iOS-Kit). The iPad's DFU state cannot be checked without it."
     wait_dfu() { # the iPad leaves DFU as soon as a ramdisk/kernel boots; before every boot-ssh it must go back to a black screen
       echo ">> Put the iPad in DFU now: hold Power+Home 10 s, release Power, keep Home ~10 s (screen stays black). Waiting..."; ev ask dfu
       for i in $(seq 1 180); do "$BIN/irecovery" -q 2>/dev/null | grep -q 'MODE: DFU' && { echo "DFU detected"; ev dfu ok; return 0; }; sleep 1; done

@@ -1,7 +1,12 @@
 #!/bin/bash
 # ./install-ipa.sh APP.ipa...: installs IPAs on the booted iOS 6 phone over USB. Needs a 32-bit app without App Store encryption; one without
 # any code signature gets an ad-hoc one here first (the kernel starts nothing unsigned).
-set -euo pipefail; cd "$(dirname "$0")"; K=${KIT:-$HOME/Legacy-iOS-Kit}/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && K=${K%linux/x86_64}macos; LD=${THEOS:-$HOME/theos}/toolchain/linux/iphone/bin/ldid
+set -euo pipefail; cd "$(dirname "$0")"
+if [ -z "${KIT:-}" ]; then
+  for d in "$HOME/Legacy-iOS-Kit" "$(dirname "$PWD")/Legacy-iOS-Kit-main" "$(dirname "$PWD")/Legacy-iOS-Kit" "$PWD/third_party/Legacy-iOS-Kit" "$PWD/../Legacy-iOS-Kit-main"; do
+    [ -x "$d/bin/macos/img4" ] || [ -x "$d/bin/linux/x86_64/img4" ] && { KIT=$d; break; }; done
+fi
+K=${KIT:-$HOME/Legacy-iOS-Kit}/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && K=${K%linux/x86_64}macos; LD=${THEOS:-$HOME/theos}/toolchain/linux/iphone/bin/ldid
 [ $# -gt 0 ] || { sed -n 2,3p "$0"; exit 1; }
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; bad=0
 for f; do

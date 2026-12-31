@@ -22,6 +22,7 @@ for n in ("n69", "j85m"):
     p = pyimg4.IM4P(open(f"work/fw/{n}_kernelcache.release.{n}", "rb").read()); k = bytes(p.payload.extra or b""); p.payload.decompress(); d = bytes(p.payload.data)
     if n == "j85m": open("work/v2/kpp_j85m.bin", "wb").write(k)
     if n == "n69": open("work/v2/kpp_n69.bin", "wb").write(k)
+    assert d[:4] == b"\xcf\xfa\xed\xfe", f"{n}: decompressed kernel does not start with Mach-O magic ({d[:4]!r}); the venv's pyimg4/Python is too old (3.8 + pyimg4 0.8.6 corrupts LZSS) - recreate it via ./ios6-j85m.sh setup with Python >=3.10"
     open(f"work/raw/{n}.raw", "wb").write(d if not k or d.endswith(k) else d + k); print(n, len(d), "KPP", len(k))
 P
 while read -r n key; do "$B/img4" -i work/fw/j85m_$n.j85m.RELEASE.im4p -o boot/$n.j85m.dec -k "${key// /}" >/dev/null; done < <(tr -d '\r' < boot/keys.txt | grep -E '^iB(SS|EC) ')
