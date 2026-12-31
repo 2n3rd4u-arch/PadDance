@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""fwkeys.py BUILD IMAGE...: prints "IMAGE IVKEY" for the 5s (n51), from the public key list Legacy iOS Kit uses. No keys are kept in this repository."""
-import json, sys, urllib.request
-U = "https://raw.githubusercontent.com/LukeZGD/Legacy-iOS-Kit-Keys/033cbc09511de587e1ea4255e26662be543cbb51/iPhone6,1/%s/index.html"
+"""fwkeys.py BUILD IMAGE...: prints "IMAGE IVKEY" for the 5s (n51), from the public key list Legacy iOS Kit uses. No keys are kept in this repository.
+PRODUCT=iPad4,7 selects another device in that list (default iPhone6,1)."""
+import json, os, sys, urllib.request
+U = "https://raw.githubusercontent.com/LukeZGD/Legacy-iOS-Kit-Keys/033cbc09511de587e1ea4255e26662be543cbb51/" + os.environ.get("PRODUCT", "iPhone6,1") + "/%s/index.html"
 build, *images = sys.argv[1:]
 keys = json.load(urllib.request.urlopen(U % build, timeout=30))["keys"]
 for i in images:

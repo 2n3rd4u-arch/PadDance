@@ -1,0 +1,93 @@
+#!/bin/bash
+# ios6-j85m.sh: one entry point for the iPad mini 3 Wi-Fi (j85m) port, mirroring ./ios6's flow.
+# The 5s ./ios6 is untouched; every step here calls the existing *-j85m.sh scripts (and their
+# guards) in order. Nothing destructive happens in this wrapper itself.
+#   ./ios6-j85m.sh setup    download keys + build kernel/iBoot/SSH ramdisk/rootfs (no iPad needed)
+#   ./ios6-j85m.sh install  ERASES the iPad: read-only check first, then flash (asks ERASE itself)
+#   ./ios6-j85m.sh boot     tethered boot of installed iOS 6 (after every power-off)
+#   ./ios6-j85m.sh app X.ipa  install apps over USB on the running iPad
+# KIT: your Legacy iOS Kit checkout (auto-detected next to this folder, else ~/Legacy-iOS-Kit).
+set -euo pipefail; cd "$(cd "$(dirname "$0")" && pwd)"
+if [ -z "${KIT:-}" ]; then
+  for d in "$HOME/Legacy-iOS-Kit" "$(dirname "$PWD")/Legacy-iOS-Kit-main" "$(dirname "$PWD")/Legacy-iOS-Kit"; do
+    [ -x "$d/bin/macos/img4" ] || [ -x "$d/bin/linux/x86_64/img4" ] && { KIT=$d; break; }; done
+fi
+export KIT=${KIT:-$HOME/Legacy-iOS-Kit}
+SKEUSE=d1459a9a1c42df5db1ca741c086121dac2faadc6; KITREV=63179c3b4fe9d070bb0026f76feff8e763d1f37d
+CLANG=https://github.com/L1ghtmann/llvm-project/releases/download/test-210562a/iOSToolchain-x86_64.tar.xz; CLANGSUM=a72a7a577e2fbe2838b6b5e9c72034fa7d114af96f0e1d4b016f18730ce4056e
+SDK=https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz; SDKSUM=5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb
+get() { [ "$(sha256sum "$3" 2>/dev/null | cut -d" " -f1)" = "$2" ] && return; curl -fL --retry 3 -sS -o "$3" "$1"; [ "$(sha256sum "$3" 2>/dev/null | cut -d" " -f1)" = "$2" ] || { rm -f "$3"; echo "$3: wrong checksum"; return 1; }; }
+ensure_tools() { # Skeuse, Legacy iOS Kit, Theos, venv - same pinned sources as ./ios6 (Linux: real tarballs; macOS: Kit's macOS tools + clang shim)
+  [ -d third_party/Skeuse/.git ] || git clone -q https://github.com/KiwiOnGit/Skeuse third_party/Skeuse
+  git -C third_party/Skeuse checkout -q $SKEUSE
+  if [ ! -x "$KIT/bin/linux/x86_64/img4" ] && [ ! -x "$KIT/bin/macos/img4" ]; then
+    echo "Legacy iOS Kit not found at $KIT - cloning pinned copy into third_party/"; KIT=$PWD/third_party/Legacy-iOS-Kit; export KIT
+    git init -q "$KIT"; git -C "$KIT" fetch -q --depth 1 https://github.com/LukeZGD/Legacy-iOS-Kit $KITREV; git -C "$KIT" checkout -q $KITREV
+  fi
+  [ -x venv/bin/python ] && venv/bin/python -c 'import pyimg4, remotezip, numpy, capstone, unicorn, zstandard' 2>/dev/null || { python3 -m venv venv; venv/bin/pip install -q pyimg4==0.8.9 remotezip numpy capstone unicorn zstandard; }
+  if [ -z "${THEOS:-}" ]; then
+    if [ -x "$HOME/theos/toolchain/linux/iphone/bin/clang" ]; then THEOS=$HOME/theos;
+    elif [ -x "$PWD/third_party/theos/toolchain/linux/iphone/bin/clang" ]; then THEOS=$PWD/third_party/theos;
+    else THEOS=$PWD/third_party/theos; mkdir -p work/dl "$THEOS/toolchain" "$THEOS/sdks"
+      if [ "$(uname -s)" = Darwin ]; then
+        get "$SDK" "$SDKSUM" work/dl/sdk.tar.xz; tar -xf work/dl/sdk.tar.xz -C "$THEOS/sdks"; rm -f work/dl/sdk.tar.xz
+        mkdir -p "$THEOS/toolchain/linux/iphone/bin"
+        ln -sf "$(command -v clang)" "$THEOS/toolchain/linux/iphone/bin/clang"; ln -sf "$(command -v nm)" "$THEOS/toolchain/linux/iphone/bin/nm"; ln -sf "$KIT/bin/macos/ldid" "$THEOS/toolchain/linux/iphone/bin/ldid"
+        rm -f "$THEOS/toolchain/linux/iphone/bin/ld"; printf '#!/bin/bash\ncase " $* " in *" -undefined "*) exec %s "$@" -not_for_dyld_shared_cache;; *) exec %s "$@";; esac\n' "$(command -v ld)" "$(command -v ld)" > "$THEOS/toolchain/linux/iphone/bin/ld"; chmod +x "$THEOS/toolchain/linux/iphone/bin/ld"
+      else
+        get "$CLANG" "$CLANGSUM" work/dl/clang.tar.xz; get "$SDK" "$SDKSUM" work/dl/sdk.tar.xz
+        tar -xf work/dl/clang.tar.xz -C "$THEOS/toolchain"; tar -xf work/dl/sdk.tar.xz -C "$THEOS/sdks"; rm -f work/dl/*.tar.xz
+      fi
+    fi
+  fi
+  export THEOS; echo "tools: KIT=$KIT THEOS=$THEOS"
+}
+ipsw() { # NAME SIZE SHA1 URL - download once, verify, resumable like ./ios6
+  local f size sum url; read -r f size sum url <<< "$1"; mkdir -p ipsw
+  [ "$(stat -c %s "ipsw/$f" 2>/dev/null || stat -f %z "ipsw/$f" 2>/dev/null)" = "$size" ] && [ "$(sha1sum "ipsw/$f" 2>/dev/null | cut -d" " -f1)" = "$sum" ] && { echo "ok $f"; return; }
+  echo "downloading $f ($((size / 1000000)) MB)..."; curl -fL --retry 5 -C - -o "ipsw/$f.part" "$url" || { echo "download stopped; run setup again to resume"; return 1; }
+  mv "ipsw/$f.part" "ipsw/$f"; [ "$(sha1sum "ipsw/$f" | cut -d" " -f1)" = "$sum" ] || { echo "ipsw/$f damaged (sha1 mismatch), delete and retry"; return 1; }; echo "ok $f"
+}
+case "${1:-}" in
+  setup)
+    ensure_tools; mkdir -p boot work/fw
+    ipsw "iPhone5,1_6.1.4_10B350.ipsw 1037550400 53b6aa61ee9c258ea66d8c28bb5bfe3fd4ba7939 https://secure-appldnld.apple.com/iOS6.1/091-3403.20130502.Xerz1/iPhone5,1_6.1.4_10B350_Restore.ipsw"
+    ipsw "iPhone8,4_10.2.1_14D27.ipsw 2355627938 a091a70b44f8aeb347408447c15d1718f8c9962a http://appldnld.apple.com/ios10.2.1/031-96769-20170112-61558B4E-D81D-11E6-9610-F301D55B5B9D/iPhoneSE_10.2.1_14D27_Restore.ipsw"
+    ipsw "iPad4,7_10.2.1_14D27.ipsw 2490845162 382cdac23ed5bb617ef99b2cc583e89d7cee585d http://appldnld.apple.com/ios10.2.1/031-96827-20170112-6158A946-D81D-11E6-AE88-FD01D55B5B9D/iPad_64bit_TouchID_10.2.1_14D27_Restore.ipsw"
+    ipsw "iPad3,4_6.1.3_10B329_Restore.ipsw 1174878398 e4de25259eff8deb00859c0482e57c02630b3103 https://secure-appldnld.apple.com/iOS6.1/091-2407.20130319.vs6yt/iPad3,4_6.1.3_10B329_Restore.ipsw"
+    [ -s boot/keys.txt ] || { PRODUCT=iPad4,7 venv/bin/python tools/fwkeys.py 14D27 iBSS iBEC > boot/keys.txt; echo "boot/keys.txt (iPad4,7) written"; }
+    ./prepare-j85m.sh && ./build-iboot-j85m.sh && ./build-kernel-j85m.sh && ./tools/sshrd_j85m.sh && ./build-rootfs-j85m.sh
+    echo "setup done. Next: ./ios6-j85m.sh install (erases the iPad)";;
+  install)
+    BIN=$KIT/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && BIN=$KIT/bin/macos
+    wait_dfu() { # the iPad leaves DFU as soon as a ramdisk/kernel boots; before every boot-ssh it must go back to a black screen
+      echo ">> Put the iPad in DFU now: hold Power+Home 10 s, release Power, keep Home ~10 s (screen stays black). Waiting..."
+      for i in $(seq 1 180); do "$BIN/irecovery" -q 2>/dev/null | grep -q 'MODE: DFU' && { echo "DFU detected"; return 0; }; sleep 1; done
+      echo "no DFU after 3 minutes - stopping (nothing was flashed in this step)"; return 1
+    }
+    echo "1/3 storage check (read-only)"; ./boot-ssh-j85m.sh check; ./disk-check-j85m.sh
+    echo "Report above must show a known GPT with both copies agreeing. Then press Enter to accept and flash,"
+    read -r -p "or Ctrl-C to stop: " _
+    mkdir -p work/flash; echo "checked by ./ios6-j85m.sh $(date +%F)" > work/flash/CHECK_OK
+    echo "2/3 partition table"; wait_dfu; ./boot-ssh-j85m.sh install; ./flash-ios6-j85m.sh || true
+    echo "3/3 system"; wait_dfu; ./boot-ssh-j85m.sh install; ./flash-ios6-j85m.sh
+    echo "Installed. Boot with: ./ios6-j85m.sh boot";;
+  boot) ./boot-ios6-j85m.sh full;;
+  app) shift; ./install-ipa-j85m.sh "$@";;
+  *) if [ -z "${1:-}" ] && [ -t 0 ] && [ -t 1 ]; then
+       echo "Sundance: iOS 6 on the iPad mini 3 Wi-Fi (j85m)"
+       printf '  1  set up (build everything)\n  2  install on the iPad (ERASES it)\n  3  start iOS 6\n  4  storage check (read-only)\n  q  quit\n'
+       read -r -p "> " a
+       case $a in
+         1) exec "$0" setup;;
+         2) exec "$0" install;;
+         3) exec "$0" boot;;
+         4) ./boot-ssh-j85m.sh check && ./disk-check-j85m.sh;;
+         q|"") ;;
+         *) echo "pick 1, 2, 3, 4 or q"; exit 2;;
+       esac
+       exit 0
+     fi
+     echo "Sundance for iPad mini 3 Wi-Fi (j85m):  ./ios6-j85m.sh setup|install|boot|app X.ipa"
+     [ -z "${1:-}" ] && exit 0; exit 2;;
+esac
