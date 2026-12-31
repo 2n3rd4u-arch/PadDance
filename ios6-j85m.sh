@@ -25,9 +25,12 @@ check() { # what is missing on this computer (changes nothing); prints ok/missin
   if [ -e work/rootfs-j85m/image/manifest.txt ] || [ "${free:-0}" -ge 30 ]; then good "$free GB free"; else bad "30 GB of free space here (now $free GB)"; fi
   [ -z "$MISSING" ] && say "Everything is here." || return 1
 }
-gui() {
-  local py=python3; if ! python3 -c 'import PySide6.QtWidgets' 2>/dev/null; then py=$PWD/work/gui-venv/bin/python
-    "$py" -c 'import PySide6.QtWidgets' 2>/dev/null || { echo "Getting the window's toolkit (Qt, 85 MB, once)..."; mkdir -p work; python3 -m venv work/gui-venv && work/gui-venv/bin/pip -q install PySide6-Essentials==6.12.1; } || return 1; fi
+gui() { # PySide6 needs Python >= 3.10: the stock `python3` on macOS may be older (3.8 has no PySide6 at all)
+  local py=; for c in python3.14 python3.13 python3.12 python3.11 python3.10 python3; do command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null && { py=$c; break; }; done
+  [ -n "$py" ] || die "Python >= 3.10 not found for the window (brew install python@3.13, then run ./ios6-j85m.sh gui again)."
+  local pybin=$py
+  if ! "$py" -c 'import PySide6.QtWidgets' 2>/dev/null; then py=$PWD/work/gui-venv/bin/python
+    "$py" -c 'import PySide6.QtWidgets' 2>/dev/null || { echo "Getting the window's toolkit (Qt, 85 MB, once)..."; mkdir -p work; rm -rf work/gui-venv; "$pybin" -m venv work/gui-venv && work/gui-venv/bin/pip -q install PySide6-Essentials==6.12.1; } || return 1; fi
   "$py" gui/ios6gui.py
 }
 if [ -z "${KIT:-}" ]; then
