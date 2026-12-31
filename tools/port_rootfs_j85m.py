@@ -198,6 +198,16 @@ def transplant(rel):
 transplant("System/Library/CoreServices/SpringBoard.app")
 transplant("System/Library/PrivateFrameworks/SpringBoardUI.framework")
 transplant("Applications/MobileSafari.app")   # iPad Safari: the iPhone binary crash-loops in iPad idiom (nil TabBar piece keys); donor app + libA5sSafari tweak verified working (HTTPS via Skeuse engine)
+# iPad Settings (locales + About): the iPhone Preferences.app ships only *~iphone.strings (General~iphone,
+# Localizable~iphone, ...), which are invisible in iPad idiom - on the mini 3 the General pane's Language /
+# International lists and the About rows come up blank or as raw keys. The donor bundle has the *~ipad set
+# (and Default-prefs-*~ipad layouts). Same for the pane bundles below that exist in both trees; CarrierSettings
+# is left alone (cellular pane, this is a Wi-Fi model). NOTE: About's marketing model name still depends on
+# MobileGestalt, whose iOS 6 cache tables only go up to iPad4,3 - iPad4,7 is not in them (not patched blind).
+transplant("Applications/Preferences.app")
+for _b in ("KeyboardSettings.bundle", "AccessibilitySettings.bundle", "AirPortSettings.bundle", "MobileSafariSettings.bundle", "Wallpaper.bundle", "VPNPreferences.bundle"):
+    transplant(f"System/Library/PreferenceBundles/{_b}")
+print("Settings: iPad donor Preferences.app + pane bundles (locale lists, keyboards, About strings/layout in ~ipad idiom)")
 transplant("Library/Wallpaper/iPad")
 MUS = "Applications/Music~ipad.app"
 if os.path.isdir(os.path.join(DONOR, MUS)):
