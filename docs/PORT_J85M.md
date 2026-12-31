@@ -46,8 +46,8 @@ emulation as n51 (selectors 0/1/7/17/22/23 answer, 0x100+n reaches the real key 
 `tools/audit_refs.py` now takes `[STOCK.raw DELTA.json]` (n51 defaults preserved).
 Result for j85m stage2: **255 targets checked, 0 suspicious** — same as n51.
 
-Build (Linux only for the final `img4` pack): `./prepare-j85m.sh`, `./build-iboot-j85m.sh`,
-`./build-kernel-j85m.sh`. Keys: `PRODUCT=iPad4,7 python3 tools/fwkeys.py 14D27 iBSS iBEC > boot/keys.txt`
+Build: `./prepare-j85m.sh`, `./build-iboot-j85m.sh`,
+`./build-kernel-j85m.sh` (works natively on **both Linux and macOS** using Legacy iOS Kit's `bin/macos` binaries and shims). Keys: `PRODUCT=iPad4,7 python3 tools/fwkeys.py 14D27 iBSS iBEC > boot/keys.txt`
 (`tools/fwkeys.py` gained the `PRODUCT` env selector; default is still iPhone6,1).
 
 ## Device tree facts (DeviceTree.j85map, 14D27)
