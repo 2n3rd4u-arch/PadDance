@@ -171,13 +171,8 @@ for src, dst in (("System/Library/CoreServices/SpringBoard.app/BulletinListLinen
                  ("Applications/Setup.app/Linen-568h@2x~iphone.png", "Applications/Setup.app/Linen@2x.png")):
     if os.path.exists(S(src)): put(dst, open(S(src), "rb").read()); print("linen (ipad name):", dst)
     else: warn.append(f"linen source missing: {src}")
-# iPad wallpapers: the stock set is iPhone-only (Library/Wallpaper/iPhone/*-568h*); iPad idiom finds nothing there (black wallpaper).
-# Mirror the stock images into Library/Wallpaper/iPad/ under iPad names; SpringBoard scales/crops them to the panel.
-for n in (() if os.path.isdir("work/ipad613/rootfs/Library/Wallpaper/iPad") else ("100", "101", "102", "104", "115", "116", "117", "119", "121", "122")):
-    for suf, dsuf in (("-568h@2x~iphone.png", ".png"), (".thumbnail-568h@2x~iphone.png", ".thumbnail.png")):
-        src = f"Library/Wallpaper/iPhone/{n}{suf}"
-        if os.path.exists(S(src)): put(f"Library/Wallpaper/iPad/{n}{dsuf}", open(S(src), "rb").read())
-print("iPad wallpaper set mirrored from iPhone stock (SpringBoard scales to panel)")
+# Wallpapers: transplanted directly from the iPad 6.1.3 donor (Library/Wallpaper/iPad) for native iPad wallpapers.
+print("iPad wallpapers: using native iPad wallpaper set from donor")
 # iPad SpringBoard transplant (verified on hardware): the iPhone SpringBoard binary has no dock rendering
 # and its lockscreen/power sliders never track touches on this digitizer; the iPad 6.1.3 SB.app (armv7s)
 # brings the dock, iPad lockscreen/layout, FaceTime/Videos/Music app discovery and iPad wallpapers.
