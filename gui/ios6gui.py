@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The window of ./ios6. It does no work itself: it runs ./ios6 COMMAND in a pseudo terminal, shows its "@@" progress lines and answers its questions.
-Start it with ./ios6. The sudo password goes straight to sudo's own prompt and is neither kept nor logged."""
+"""The window of ./ios6-j85m.sh. It does no work itself: it runs ./ios6-j85m.sh COMMAND in a pseudo terminal, shows its "@@" progress lines and answers its questions.
+Start it with ./ios6-j85m.sh. The sudo password goes straight to sudo's own prompt and is neither kept nor logged."""
 import codecs, fcntl, glob, os, pty, re, signal, sys, termios
 from PySide6.QtCore import QPointF, QRectF, QSocketNotifier, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
@@ -12,30 +12,38 @@ RU = (os.environ.get("IOS6_LANG") or os.environ.get("LC_ALL") or os.environ.get(
 def T(en, ru): return ru if RU else en
 
 STEPS = [("skeuse", "Skeuse", "Skeuse"), ("kit", "Legacy iOS Kit", "Legacy iOS Kit"), ("theos", "Compiler and SDK", "Компилятор и SDK"), ("venv", "Python packages", "Пакеты Python"),
-         ("dl", "Firmware from Apple (5.7 GB)", "Прошивки от Apple (5,7 ГБ)"), ("keys", "Boot file keys", "Ключи загрузочных файлов"), ("prepare", "Kernels and Skeuse's files", "Ядра и файлы Skeuse"),
-         ("iboot", "Boot files", "Загрузочные файлы"), ("kernel", "Kernel", "Ядро"), ("sshrd", "Installer ramdisk", "Рамдиск установщика"), ("rootfs", "iOS 6 for the 5s", "iOS 6 для 5s")]
+         ("dl", "Firmware from Apple (7 GB)", "Прошивки от Apple (7 ГБ)"), ("keys", "Boot file keys", "Ключи загрузочных файлов"), ("prepare", "Kernels and Skeuse's files", "Ядра и файлы Skeuse"),
+         ("iboot", "Boot files", "Загрузочные файлы"), ("kernel", "Kernel", "Ядро"), ("sshrd", "Installer ramdisk", "Рамдиск установщика"), ("rootfs", "iOS 6 for the iPad mini 3", "iOS 6 для iPad mini 3")]
 PHASES = [("check", "Look at the storage (changes nothing)", "Осмотр памяти (без изменений)"), ("table", "New partition table", "Новая таблица разделов"),
           ("write", "Write iOS 6", "Запись iOS 6"), ("first", "First start", "Первый запуск")]
 
-LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
 def icon():
-    """The cat on a light rounded square, so that it shows on dark task bars too."""
+    """A plain rounded square with a 'P', so that it shows on dark task bars too. No logo image."""
     m = QPixmap(256, 256); m.fill(Qt.GlobalColor.transparent); p = QPainter(m); p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
-    p.setPen(QPen(QColor("#8b95a3"), 2)); p.setBrush(grad(0, 256, (0, "#ffffff"), (1, "#c9d2dd"))); p.drawRoundedRect(QRectF(4, 4, 248, 248), 46, 46); p.drawPixmap(QRectF(38, 36, 180, 184), QPixmap(LOGO), QRectF(QPixmap(LOGO).rect())); p.end(); return QIcon(m)
+    p.setPen(QPen(QColor("#8b95a3"), 2)); p.setBrush(grad(0, 256, (0, "#ffffff"), (1, "#c9d2dd"))); p.drawRoundedRect(QRectF(4, 4, 248, 248), 46, 46)
+    f = p.font(); f.setPixelSize(150); f.setBold(True); p.setFont(f); p.setPen(QColor("#26324a")); p.drawText(QRectF(4, 4, 248, 248), Qt.AlignmentFlag.AlignCenter, "P"); p.end(); return QIcon(m)
 
-def ready(): return all(os.path.exists(os.path.join(ROOT, f)) for f in ("work/rootfs/image/manifest.txt", "boot/iBEC.full.img4", "boot/kernel.stage3.img4", "boot/ssh/iBEC.install.img4"))
+def ready(): return all(os.path.exists(os.path.join(ROOT, f)) for f in ("work/rootfs-j85m/image/manifest.txt", "boot/iBEC.j85m.full.img4", "boot/kernel.j85m.stage3.img4", "boot/ssh-j85m/iBEC.install.img4"))
 
 def phone():
-    """What the USB cable shows, from sysfs only."""
+    """What the USB cable shows: sysfs on Linux, IOUSB on macOS."""
+    if sys.platform == "darwin":
+        try:
+            import subprocess
+            out = subprocess.run(["ioreg", "-p", "IOUSB", "-l", "-w", "0"], capture_output=True, text=True, timeout=5).stdout
+        except Exception: out = ""
+        if "DFU" in out or "1227" in out: return "dfu", T("iPad in DFU mode", "iPad в режиме DFU")
+        if "iPad" in out: return "on", T("iPad connected", "iPad подключён")
+        return "", T("No iPad connected", "iPad не подключён")
     for d in glob.glob("/sys/bus/usb/devices/*/idVendor"):
         try:
             if open(d).read().strip() != "05ac": continue
             p = open(d.replace("idVendor", "idProduct")).read().strip()
         except OSError: continue
-        if p == "1227": return "dfu", T("iPhone in DFU mode", "iPhone в режиме DFU")
-        if p in ("1280", "1281", "1282", "1283"): return "rec", T("iPhone in recovery mode", "iPhone в режиме восстановления")
-        if p.startswith("12"): return "on", T("iPhone connected", "iPhone подключён")
-    return "", T("No iPhone connected", "iPhone не подключён")
+        if p == "1227": return "dfu", T("iPad in DFU mode", "iPad в режиме DFU")
+        if p in ("1280", "1281", "1282", "1283"): return "rec", T("iPad in recovery mode", "iPad в режиме восстановления")
+        if p.startswith("12"): return "on", T("iPad connected", "iPad подключён")
+    return "", T("No iPad connected", "iPad не подключён")
 
 class Job(QWidget):
     """./ios6 COMMAND in a pseudo terminal."""
@@ -46,7 +54,7 @@ class Job(QWidget):
         if s.pid == 0:
             try:
                 os.chdir(ROOT); os.environ.update(IOS6_GUI="1", SUDO_PROMPT="@@sudo@@", TERM="dumb")
-                os.execv("/bin/bash", ["bash", os.environ.get("IOS6_SCRIPT", os.path.join(ROOT, "ios6")), *args])
+                os.execv("/bin/bash", ["bash", os.environ.get("IOS6_SCRIPT", os.path.join(ROOT, "ios6-j85m.sh")), *args])
             finally: os._exit(127)
         os.set_blocking(s.fd, False); fcntl.ioctl(s.fd, termios.TIOCSWINSZ, b"\x32\0\xa0\0\0\0\0\0")
         s.n = QSocketNotifier(s.fd, QSocketNotifier.Type.Read, s); s.n.activated.connect(s.read)
@@ -183,7 +191,7 @@ class Slider(QWidget):
         s.x = 0; s.update()
 
 class Phone(QWidget):
-    """An iPhone 5s with the buttons to hold lit up."""
+    """An iPad mini 3 with the buttons to hold lit up."""
     def __init__(s): super().__init__(); s.setFixedSize(230, 372); s.power = s.home = False; s.text = ""
     def set(s, power, home, text=""): s.power, s.home, s.text = power, home, text; s.update()
     def paintEvent(s, e):
@@ -230,7 +238,7 @@ def label(t, n): q = QLabel(t); q.setObjectName(n); q.setWordWrap(True); return 
 
 class Main(QWidget):
     def __init__(s):
-        super().__init__(); s.setWindowTitle("Sundance"); s.resize(480, 760); s.setMinimumSize(420, 640); s.setAcceptDrops(True); s.job = None; s.kind = ""; s.writing = False; s.rows = {}; s.dl = {}
+        super().__init__(); s.setWindowTitle("PadDance"); s.resize(480, 760); s.setMinimumSize(420, 640); s.setAcceptDrops(True); s.job = None; s.kind = ""; s.writing = False; s.rows = {}; s.dl = {}
         l = QVBoxLayout(s); l.setContentsMargins(0, 0, 0, 0); l.setSpacing(0); s.nav = NavBar(); l.addWidget(s.nav); s.st = QStackedWidget(); l.addWidget(s.st, 1); s.ph = QLabel(); s.ph.setObjectName("phone"); s.ph.setAlignment(Qt.AlignmentFlag.AlignCenter); l.addWidget(s.ph)
         s.nav.back.connect(s.leave); s.nav.r.toggled.connect(lambda on: (s.log.setVisible(on), s.scroll.setVisible(not on)))
         s.pages(); s.home(); t = QTimer(s); t.timeout.connect(s.tick); t.start(1000); s.tick()
@@ -241,10 +249,10 @@ class Main(QWidget):
         s.p_home, l = s.page()
         s.c = {k: Cell(a, b, True) for k, a, b in (
             ("check", T("Check this computer", "Проверить компьютер"), T("Is everything needed installed?", "Всё ли нужное установлено")),
-            ("setup", T("Prepare", "Подготовить"), ""), ("install", T("Install on the iPhone", "Установить на iPhone"), T("Erases the whole phone", "Стирает весь телефон")),
+            ("setup", T("Prepare", "Подготовить"), ""), ("install", T("Install on the iPad", "Установить на iPad"), T("Erases the whole iPad", "Стирает весь iPad")),
             ("boot", T("Start iOS 6", "Запустить iOS 6"), T("After every power-off", "После каждого выключения")), ("app", T("Install an app", "Установить приложение"), T("Choose an IPA or drop it on this window", "Выберите IPA или перетащите в это окно")))}
-        for h, ks in ((T("Before", "Подготовка"), ("check", "setup")), (T("iPhone", "iPhone"), ("install", "boot", "app"))): l.addWidget(label(h, "head")); l.addWidget(group([s.c[k] for k in ks]))
-        l.addWidget(label(T("Only the iPhone 5s iPhone6,1 (A1453, A1533).", "Только iPhone 5s iPhone6,1 (A1453, A1533)."), "foot")); l.addStretch(); s.logo = QLabel(); s.logo.setAlignment(Qt.AlignmentFlag.AlignCenter); q = QPixmap(LOGO).scaledToWidth(260, Qt.TransformationMode.SmoothTransformation); q.setDevicePixelRatio(2); s.logo.setPixmap(q); l.addWidget(s.logo); l.addStretch()
+        for h, ks in ((T("Before", "Подготовка"), ("check", "setup")), (T("iPad", "iPad"), ("install", "boot", "app"))): l.addWidget(label(h, "head")); l.addWidget(group([s.c[k] for k in ks]))
+        l.addWidget(label(T("Only the iPad mini 3 Wi-Fi iPad4,7 (A1599, j85mAP).", "Только iPad mini 3 Wi-Fi iPad4,7 (A1599, j85mAP)."), "foot")); l.addStretch()
         for k in s.c: s.c[k].clicked.connect(getattr(s, "do_" + k))
         # running task
         s.p_task, l = s.page(); s.head = label("", "big"); l.addWidget(s.head); s.bar = Bar(); l.addWidget(s.bar); s.scroll = QScrollArea(); s.scroll.setWidgetResizable(True); s.scroll.viewport().setObjectName("clear"); s.scroll.viewport().setStyleSheet("#clear{background:transparent}"); l.addWidget(s.scroll, 1)
@@ -257,9 +265,9 @@ class Main(QWidget):
         s.no = QPushButton(T("Cancel", "Отмена")); s.no.clicked.connect(s.cancel); l.addWidget(s.no)
     def show_page(s, w, title, back, details=False): s.st.setCurrentWidget(w); s.nav.t.setText(title); s.nav.b.setVisible(back); s.nav.r.setVisible(details)
     def home(s):
-        ok = ready(); s.c["setup"].sub(T("Done", "Готово") if ok else T("Downloads 5.7 GB and builds; no phone needed", "Скачает 5,7 ГБ и соберёт, телефон не нужен"))
+        ok = ready(); s.c["setup"].sub(T("Done", "Готово") if ok else T("Downloads 7 GB and builds; no iPad needed", "Скачает 7 ГБ и соберёт, iPad не нужен"))
         for k in ("install", "boot"): s.c[k].setEnabled(ok)
-        s.show_page(s.p_home, "Sundance", False)
+        s.show_page(s.p_home, "PadDance", False)
     def tick(s):
         s.ph.setText(phone()[1])
         for f, size in s.dl.items(): # downloads: progress from the size of the unfinished file
@@ -290,7 +298,7 @@ class Main(QWidget):
         if w[0] == "step" and w[1] in s.rows: s.rows[w[1]].set(w[2]); s.progress(); s.scroll.ensureWidgetVisible(s.rows[w[1]])
         elif w[0] == "dl" and "dl" in s.rows:
             r = s.rows["dl"]
-            if w[2] == "ok": s.dl[w[1]] = 0; r.sub(""); r.set("ok" if len(s.dl) == 3 else "run")
+            if w[2] == "ok": s.dl[w[1]] = 0; r.sub(""); r.set("ok" if len(s.dl) == 4 else "run")
             elif w[2] == "verify": s.dl[w[1]] = 0; r.sub(w[1].split("_")[0] + ": " + T("checking", "проверяю"))
             else: s.dl[w[1]] = int(w[2]); r.set("run"); r.sub(w[1].split("_")[0])
             s.progress()
@@ -314,10 +322,10 @@ class Main(QWidget):
             s.show_page(s.p_dfu, T("DFU mode", "Режим DFU"), True)
         elif k == "yes": s.job.send("yes") # already agreed on the page before
         elif k == "sudo":
-            a = Alert(s, T("Administrator password", "Пароль администратора"), T("Needed to switch the computer's USB service for the iPhone.", "Нужен, чтобы переключить службу USB для iPhone."), [T("Cancel", "Отмена"), "OK"], True); r = a.exec(); t = a.f.text(); a.f.clear()
+            a = Alert(s, T("Administrator password", "Пароль администратора"), T("Needed to switch the computer's USB service for the iPad.", "Нужен, чтобы переключить службу USB для iPad."), [T("Cancel", "Отмена"), "OK"], True); r = a.exec(); t = a.f.text(); a.f.clear()
             if s.job: s.job.send(t) if r == 1 else s.job.stop()
         elif k == "erase":
-            s.e1.setText(T("Erase the iPhone now?", "Стереть iPhone сейчас?")); s.warn([T("The next step writes to the phone's storage.", "Следующий шаг пишет в память телефона."), T("All data and the current iOS are lost. Do not touch the cable until it is done.", "Все данные и текущая iOS пропадут. Не трогайте кабель, пока не закончится.")]); s.show_page(s.p_ask, T("Erase", "Стирание"), False); s.asked = "erase"; s.sl.text(T("slide to erase", "сдвиньте, чтобы стереть"))
+            s.e1.setText(T("Erase the iPad now?", "Стереть iPad сейчас?")); s.warn([T("The next step writes to the iPad's storage.", "Следующий шаг пишет в память iPad."), T("All data and the current iOS are lost. Do not touch the cable until it is done.", "Все данные и текущая iOS пропадут. Не трогайте кабель, пока не закончится.")]); s.show_page(s.p_ask, T("Erase", "Стирание"), False); s.asked = "erase"; s.sl.text(T("slide to erase", "сдвиньте, чтобы стереть"))
     def warn(s, ts):
         while s.e2.count(): s.e2.takeAt(0).widget().deleteLater()
         s.e2.addWidget(group([Cell(t) for t in ts]))
@@ -348,11 +356,11 @@ class Main(QWidget):
         if Alert(s, T("Stop?", "Остановить?"), T("Finished steps are kept.", "Готовые шаги сохранятся.") if s.kind == "setup" else "", [T("Go on", "Продолжить"), T("Stop", "Остановить")]).exec() == 1 and s.job and not s.writing: s.job.stop()
     def do_check(s): s.run("check", T("This computer", "Компьютер"), ["check"], [])
     def do_setup(s): s.run("setup", T("Prepare", "Подготовка"), ["setup"], STEPS)
-    def do_boot(s): s.phase = "boot"; s.run("boot", T("Start", "Запуск"), ["boot"], [("boot", "iPhone", "iPhone")]); s.rows["boot"].set("run")
+    def do_boot(s): s.phase = "boot"; s.run("boot", T("Start", "Запуск"), ["boot"], [("boot", "iPad", "iPad")]); s.rows["boot"].set("run")
     def do_install(s):
-        s.asked = "start"; s.sl.text(T("slide to begin", "сдвиньте, чтобы начать")); s.e1.setText(T("This erases the whole iPhone", "Это сотрёт весь iPhone"))
+        s.asked = "start"; s.sl.text(T("slide to begin", "сдвиньте, чтобы начать")); s.e1.setText(T("This erases the whole iPad", "Это сотрёт весь iPad"))
         s.warn([T("iOS, photos and all other data are deleted.", "Удалятся iOS, фото и все остальные данные."), T("iOS 6 then starts only with this computer, after every power-off.", "iOS 6 потом запускается только с этого компьютера, после каждого выключения."), T("The way back is a full restore to the latest iOS 12.", "Обратно можно только полной прошивкой на последнюю iOS 12."),
-                T("Turn off Find My iPhone first and charge above half.", "Сначала выключите «Найти iPhone» и зарядите больше половины."), T("The storage is only looked at first. You are asked again before anything is written.", "Сначала память только осматривается. Перед записью будет ещё один вопрос.")]); s.show_page(s.p_ask, T("Install", "Установка"), True)
+                T("Turn off Find My iPad first and charge above half.", "Сначала выключите «Найти iPad» и зарядите больше половины."), T("The storage is only looked at first. You are asked again before anything is written.", "Сначала память только осматривается. Перед записью будет ещё один вопрос.")]); s.show_page(s.p_ask, T("Install", "Установка"), True)
     def do_app(s, files=None):
         files = files or QFileDialog.getOpenFileNames(s, T("Choose apps", "Выберите приложения"), os.path.expanduser("~"), "IPA (*.ipa *.IPA)")[0]
         if files: n = ", ".join(map(os.path.basename, files)); s.phase = "app"; s.run("app", T("Apps", "Приложения"), ["app", *files], [("app", n, n)]); s.rows["app"].set("run")
@@ -361,10 +369,10 @@ class Main(QWidget):
     def dropEvent(s, e): f = s.ipas(e); f and not s.job and QTimer.singleShot(0, lambda: s.do_app(f))
     def ipas(s, e): return [u.toLocalFile() for u in e.mimeData().urls() if u.toLocalFile().lower().endswith(".ipa")]
     def closeEvent(s, e):
-        if s.writing: Alert(s, T("The phone is being written", "Идёт запись в телефон"), T("Closing now would leave it half installed.", "Если закрыть сейчас, установка останется недоделанной."), ["OK"]).exec(); return e.ignore()
+        if s.writing: Alert(s, T("The iPad is being written", "Идёт запись в iPad"), T("Closing now would leave it half installed.", "Если закрыть сейчас, установка останется недоделанной."), ["OK"]).exec(); return e.ignore()
         if s.job and Alert(s, T("Stop and close?", "Остановить и закрыть?"), "", [T("Go on", "Продолжить"), T("Close", "Закрыть")]).exec() != 1: return e.ignore()
         if s.job: s.job.stop()
         e.accept()
 
 if __name__ == "__main__":
-    app = QApplication(sys.argv); app.setApplicationName("Sundance"); app.setWindowIcon(icon()); app.setStyle("Fusion"); app.setStyleSheet(CSS); w = Main(); w.show(); w.setFocus(); sys.exit(app.exec())
+    app = QApplication(sys.argv); app.setApplicationName("PadDance"); app.setWindowIcon(icon()); app.setStyle("Fusion"); app.setStyleSheet(CSS); w = Main(); w.show(); w.setFocus(); sys.exit(app.exec())

@@ -1,6 +1,4 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.svg"><img src="docs/img/logo.svg" width="150" alt="Sundance"></picture></p>
-
-<h1 align="center">Sundance</h1>
+<h1 align="center">PadDance</h1>
 
 <p align="center"><b>iOS 6 на iPhone 5s</b></p>
 
