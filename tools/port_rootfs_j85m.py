@@ -19,17 +19,17 @@ def link(rel, to):
     if os.path.lexists(S(rel)): os.remove(S(rel))
     os.symlink(to, S(rel)); own[rel] = [0, 0, 0o755, stat.S_IFLNK]
 # Verified on hardware: SpringBoard looks up the exact-case DT compatible (J85mAP) and falls back to default;
-# case variants collide on case-insensitive APFS and must not be seeded. Content is the iPad-simulator config
-# (iPad iconState/layout - the iPhone one breaks rotation and duplicates lockscreen elements) with device-name
-# corrected and the dock apps merged into the home grid (iPad idiom has no dock and ignores buttonBar, so
+# case variants collide on case-insensitive APFS and must not be seeded. Content is the iPad default config
+# (iPad iconState/layout with full hardware capabilities including gyroscope, hall-effect sensor, and multitasking gestures)
+# with device-name corrected and the dock apps merged into the home grid (iPad idiom has no dock and ignores buttonBar, so
 # Mail/Safari/Music would otherwise never appear on the Home screen).
-capsd = plistlib.load(open(S(f"{SB}/iPadSimulator.plist"), "rb")); capsd["capabilities"]["device-name"] = "iPad"
+capsd = plistlib.load(open(S(f"{SB}/default~ipad.plist"), "rb")); capsd["capabilities"]["device-name"] = "iPad"
 _ic = capsd["iconState"]; _grid = _ic["iconLists"][0]
 for _app in reversed(_ic.get("buttonBar") or []):
     if _app not in _grid: _grid.insert(0, _app)
 _ic["buttonBar"] = []
 caps = plistlib.dumps(capsd)
-for n in ("J85mAP", "default"): put(f"{SB}/{n}.plist", caps)
+for n in ("J85mAP", "default", "default~ipad"): put(f"{SB}/{n}.plist", caps)
 for n in ("J85m", "J85", "iPad4,7"):
     for d in (MT, TUN): link(f"{d}/{n}", "N69")
 print("capabilities, MediaToolbox, audio tunings: J85m/J85/iPad4,7 <- N69 (candidate board names; verify on hardware)")
