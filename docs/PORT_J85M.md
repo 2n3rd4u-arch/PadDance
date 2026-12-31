@@ -161,11 +161,10 @@ models by design; integrate j85m there only after a first successful boot.
 - Linen textures on the iPhone stack: copy the `~iphone`/`-568h` assets to unsuffixed `@2x`
   names (see `port_rootfs_j85m.py`); Notification Center linen and the lockscreen camera icon
   return. The transplanted iPad SB.app/SpringBoardUI carry their own `~ipad` linen.
-- Lockscreen/power sliders (stock iOS 6 custom pans) never track touches, though UIKit
-  controls (media volume) work perfectly. Workaround shipped in the build:
-  `device/a5s_unlock.m` tweak auto-unlocks via `SBAwayController` whenever locked, so the
-  device boots to the Home screen. Tradeoff: no lock protection (consistent with this
-  port's disabled codesigning). Proper slider fix still open.
+- Lockscreen/power sliders: fixed by transplanting the iPad donor's
+  `TelephonyUI.framework` (`~ipad` bottombar/knob/well assets for slide-to-unlock and
+  slide-to-power-off), verified working on hardware. The earlier `libA5sUnlock`
+  auto-unlock workaround has been removed — the slider now works unaided.
 - Wallpaper: stock set is iPhone-only; mirrored into `Library/Wallpaper/iPad/` at build
   time (see `port_rootfs_j85m.py`).
 

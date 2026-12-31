@@ -137,8 +137,6 @@ open("work/device/location.ent", "wb").write(ent); subprocess.run([LDID, "-Swork
 put("usr/lib/libA5sLocGuard.dylib", open("work/device/libA5sLocGuard.dylib", "rb").read(), 0o755)
 p = f"{LD}/com.apple.locationd.plist"; d = plistlib.load(open(S(p), "rb")); d.setdefault("EnvironmentVariables", {})["DYLD_INSERT_LIBRARIES"] = "/usr/lib/libA5sLocGuard.dylib"; put(p, plistlib.dumps(d))
 MS = "Library/MobileSubstrate/DynamicLibraries"
-# Lockscreen workaround (j85m): the stock slider/power-menu pans never track touches on this digitizer/display combination, though UIKit controls work. libA5sUnlock unlocks via SBAwayController whenever a lock is detected, so the device boots to the Home screen. Tradeoff: no lock screen protection (this port already has codesigning off and an obfuscated keychain).
-put(f"{MS}/libA5sUnlock.dylib", open("work/device/libA5sUnlock.dylib", "rb").read(), 0o755); put(f"{MS}/libA5sUnlock.plist", b'<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Filter</key><dict><key>Bundles</key><array><string>com.apple.springboard</string></array></dict></dict></plist>\n', 0o644)
 # Touch ID (device/build_touchid.sh). The SEP firmware is signed for one iPad, get-sep-j85m.sh; without it nothing starts. seputil: Apple's, from iOS 10.
 TI = "work/device/touchid"; KX = "System/Library/Extensions/AppleBiometricSensor.kext/PlugIns/AppleMesaLib.plugin"
 for n in ("skeuse_biometrickitd10", "skeuse_touchidd"): put(f"usr/libexec/{n}", open(f"{TI}/{n}", "rb").read(), 0o755)

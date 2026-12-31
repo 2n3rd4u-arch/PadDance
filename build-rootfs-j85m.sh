@@ -22,11 +22,6 @@ sys10 ipsw/iPad4,7_10.2.1_14D27.ipsw ios10_j85m & b=$!
 wait $a; wait $b
 $PY $T/overlay.py apply --overlay release/skeuse-overlay.tar --ios6 $W/ios6 --ios10 $W/ios10_se --stage $W/stage --owners $W/owners.json
 mkdir -p work/device; device/build.sh work/device/libA5sTouch.dylib
-# libA5sUnlock.dylib (device/a5s_unlock.m): auto-unlock workaround for the broken lockscreen sliders on j85m; installed by port_rootfs_j85m.py
-TB=${THEOS:-$HOME/theos}/toolchain/linux/iphone/bin; TSDK=$(ls -d ${THEOS:-$HOME/theos}/sdks/iPhoneOS*.sdk | head -1)
-"$TB/clang" -target armv7s-apple-ios6.0 -isysroot "$TSDK" -O1 -fno-stack-protector -fblocks -w -c device/a5s_unlock.m -o work/device/a5s_unlock.o
-"$TB/ld" -arch armv7s -dylib -ios_version_min 6.0 -undefined dynamic_lookup -install_name /Library/MobileSubstrate/DynamicLibraries/libA5sUnlock.dylib -syslibroot "$TSDK" -o work/device/libA5sUnlock.dylib work/device/a5s_unlock.o -framework Foundation -lobjc -lSystem
-"$TB/ldid" -S work/device/libA5sUnlock.dylib
 rm -rf work/device/gpu; GPU_STAGE=$PWD/$W/stage $PY device/build_gpu.py $W/ios10_j85m work/device/gpu
 # no build_camera.py / build_cellular.sh here: both are 5s/SE-specific (docs/PORT_J85M.md)
 rm -rf work/device/video; $PY device/build_video.py $W/ios10_j85m $W/stage work/device/video
