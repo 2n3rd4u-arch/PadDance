@@ -3,7 +3,12 @@
 # from Apple's iOS 12.0 (16A366) iPad IPSW. j85map identity: iBSS/iBEC ipad4bm, kernelcache.release.ipad4bm,
 # DeviceTree.j85map, ramdisk 048-08497-242.dmg (Erase) - all read out of that IPSW's BuildManifest.
 # Same recipe as tools/sshrd.sh. Legacy iOS Kit Linux binaries: run on Linux x86_64.
-set -euo pipefail; P=$(cd "$(dirname "$0")/.." && pwd); cd "$P"; K=${KIT:-$HOME/Legacy-iOS-Kit}; B=$K/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && B=${B%linux/x86_64}macos; M=$K/resources/sshrd/IM4M7; D=$P/work/sshrd-j85m; mkdir -p "$D" boot/ssh-j85m
+set -euo pipefail; P=$(cd "$(dirname "$0")/.." && pwd); cd "$P"
+if [ -z "${KIT:-}" ]; then
+  for d in "$HOME/Legacy-iOS-Kit" "$(dirname "$PWD")/Legacy-iOS-Kit-main" "$(dirname "$PWD")/Legacy-iOS-Kit" "$PWD/third_party/Legacy-iOS-Kit" "$PWD/../Legacy-iOS-Kit-main"; do
+    [ -x "$d/bin/macos/img4" ] || [ -x "$d/bin/linux/x86_64/img4" ] && { KIT=$d; break; }; done
+fi
+KIT=${KIT:-$HOME/Legacy-iOS-Kit}; K=$KIT; B=$K/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && B=${B%linux/x86_64}macos; M=$K/resources/sshrd/IM4M7; D=$P/work/sshrd-j85m; mkdir -p "$D" boot/ssh-j85m
 URL=https://updates.cdn-apple.com/2018FallFCS/fullrestores/091-63139/11A3DDE8-AC8E-11E8-BBBB-EAD81D048BD9/iPad_64bit_TouchID_12.0_16A366_Restore.ipsw
 R=048-08497-242.dmg; TAR=https://raw.githubusercontent.com/LukeZGD/sshtars/eed9dcb6aa7562c185eb8b3b66c6035c0b026d47/ssh.tar.gz
 venv/bin/python -I - "$URL" "$D" Firmware/dfu/iBSS.ipad4bm.RELEASE.im4p Firmware/dfu/iBEC.ipad4bm.RELEASE.im4p Firmware/all_flash/DeviceTree.j85map.im4p Firmware/$R.trustcache kernelcache.release.ipad4bm $R <<'P'

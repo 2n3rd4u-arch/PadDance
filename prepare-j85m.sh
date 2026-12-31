@@ -4,7 +4,12 @@
 # Needs boot/keys.txt for iPad4,7 (j85m) 14D27 iBSS/iBEC:
 #   PRODUCT=iPad4,7 python3 tools/fwkeys.py 14D27 iBSS iBEC > boot/keys.txt
 # All img4/iBoot64Patcher binaries are Legacy iOS Kit's Linux x86_64 builds: run this on Linux.
-set -euo pipefail; cd "$(cd "$(dirname "$0")" && pwd)"; K=${KIT:-$HOME/Legacy-iOS-Kit}; B=$K/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && B=${B%linux/x86_64}macos; M=$K/resources/sshrd/IM4M7
+set -euo pipefail; cd "$(cd "$(dirname "$0")" && pwd)"
+if [ -z "${KIT:-}" ]; then
+  for d in "$HOME/Legacy-iOS-Kit" "$(dirname "$PWD")/Legacy-iOS-Kit-main" "$(dirname "$PWD")/Legacy-iOS-Kit" "$PWD/third_party/Legacy-iOS-Kit" "$PWD/../Legacy-iOS-Kit-main"; do
+    [ -x "$d/bin/macos/img4" ] || [ -x "$d/bin/linux/x86_64/img4" ] && { KIT=$d; break; }; done
+fi
+KIT=${KIT:-$HOME/Legacy-iOS-Kit}; K=$KIT; B=$K/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && B=${B%linux/x86_64}macos; M=$K/resources/sshrd/IM4M7
 mkdir -p boot/ssh work/{fw,raw,release,v2,out,rootfs} release ipsw
 [ -s boot/keys.txt ] || { echo "missing boot/keys.txt (PRODUCT=iPad4,7 ...), see the top of this script"; exit 1; }
 PY=venv/bin/python; REL=https://github.com/KiwiOnGit/Skeuse/releases/download/v1.2.9

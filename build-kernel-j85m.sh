@@ -2,7 +2,12 @@
 # Rebuild boot/kernel.j85m.stage{1,2,3}.img4 from the stock j85m 10.2.1 kernel and the Skeuse patches.
 # Kernel stages 1-3 are pure Python (tools/make_j85m.py, tools/make_nosep_j85m.py); packing needs Legacy iOS Kit's Linux img4.
 set -euo pipefail
-cd "$(cd "$(dirname "$0")" && pwd)"; K=${KIT:-$HOME/Legacy-iOS-Kit}; B=$K/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && B=${B%linux/x86_64}macos
+cd "$(cd "$(dirname "$0")" && pwd)"
+if [ -z "${KIT:-}" ]; then
+  for d in "$HOME/Legacy-iOS-Kit" "$(dirname "$PWD")/Legacy-iOS-Kit-main" "$(dirname "$PWD")/Legacy-iOS-Kit" "$PWD/third_party/Legacy-iOS-Kit" "$PWD/../Legacy-iOS-Kit-main"; do
+    [ -x "$d/bin/macos/img4" ] || [ -x "$d/bin/linux/x86_64/img4" ] && { KIT=$d; break; }; done
+fi
+KIT=${KIT:-$HOME/Legacy-iOS-Kit}; K=$KIT; B=$K/bin/linux/x86_64; [ "$(uname -s)" = Darwin ] && B=${B%linux/x86_64}macos
 PY=python3; [ -x venv/bin/python ] && PY=venv/bin/python  # venv python: system python3 may be a different version (macOS)
 $PY tools/make_j85m.py
 $PY tools/make_nosep_j85m.py
