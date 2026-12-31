@@ -224,6 +224,20 @@ for _r, _ds, _fs in os.walk(os.path.join(DONOR, _PF)):
         _rel = os.path.join(_PF, os.path.relpath(os.path.join(_r, _n), os.path.join(DONOR, _PF)))
         if not os.path.lexists(S(_rel)): put(_rel, open(os.path.join(_r, _n), "rb").read(), os.stat(os.path.join(_r, _n)).st_mode & 0o7777)
 print("Settings titlebars/divider: donor Preferences.framework ~ipad assets added")
+# UIKit/GameKit *~ipad.artwork packs (compiled artwork bundles): without Shared@2x~ipad.artwork the iPad-idiom
+# UINavigationBar/toolbars in Settings (and every app) render blank/black. Add every donor .artwork file the stage lacks.
+for _r, _ds, _fs in os.walk(DONOR):
+    for _n in _ds + _fs:
+        if not _n.endswith(".artwork"): continue
+        _rel = os.path.relpath(os.path.join(_r, _n), DONOR)
+        if os.path.lexists(S(_rel)): continue
+        _src = os.path.join(_r, _n)
+        if os.path.isdir(_src):
+            for _rr, _dd, _ff in os.walk(_src):
+                for _nn in _ff:
+                    _q = os.path.join(_rel, os.path.relpath(os.path.join(_rr, _nn), _src)); put(_q, open(os.path.join(_rr, _nn), "rb").read(), os.stat(os.path.join(_rr, _nn)).st_mode & 0o7777)
+        else: put(_rel, open(_src, "rb").read(), os.stat(_src).st_mode & 0o7777)
+        print("UIKit artwork: donor ~ipad pack added:", _rel)
 for _b in ("KeyboardSettings.bundle", "AccessibilitySettings.bundle", "AirPortSettings.bundle", "MobileSafariSettings.bundle", "Wallpaper.bundle", "VPNPreferences.bundle"):
     transplant(f"System/Library/PreferenceBundles/{_b}")
 print("Settings: iPad donor Preferences.app + pane bundles (locale lists, keyboards, About strings/layout in ~ipad idiom)")
