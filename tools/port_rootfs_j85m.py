@@ -197,7 +197,23 @@ transplant("Applications/MobileSafari.app")   # iPad Safari: the iPhone binary c
 # (and Default-prefs-*~ipad layouts). Same for the pane bundles below that exist in both trees; CarrierSettings
 # is left alone (cellular pane, this is a Wi-Fi model). NOTE: About's marketing model name still depends on
 # MobileGestalt, whose iOS 6 cache tables only go up to iPad4,3 - iPad4,7 is not in them (not patched blind).
+# Capture the overlay's Skeuse pane bits from the iPhone Preferences.app BEFORE transplanting over it.
+_sk_path = "Applications/Preferences.app/Skeuse.plist"
+_sk_bytes = open(S(_sk_path), "rb").read() if os.path.exists(S(_sk_path)) else None
+_sk_items = [i for i in plistlib.load(open(S("Applications/Preferences.app/Settings.plist"), "rb"))["items"] if str(i.get("detail", "")) == "SkeuSEPrefsController" or str(i.get("label", "")) == "Skeuse"]
+_sk_env = plistlib.load(open(S("Applications/Preferences.app/Info.plist"), "rb")).get("LSEnvironment", {})
+_warned_sk = None if _sk_bytes is not None and _sk_items else "Skeuse pane not found in overlay Preferences (Skeuse.plist/link missing); Settings menu will be absent"
 transplant("Applications/Preferences.app")
+# Re-apply the Skeuse Settings pane: Skeuse.plist + trailing group/link in Settings.plist + LSEnvironment injection.
+if _sk_bytes is not None and _sk_items:
+    put(_sk_path, _sk_bytes)
+    _sp = "Applications/Preferences.app/Settings.plist"; _sd = plistlib.load(open(S(_sp), "rb"))
+    _sd["items"] += [{"cell": "PSGroupCell"}] + _sk_items; put(_sp, plistlib.dumps(_sd))
+    _ip = "Applications/Preferences.app/Info.plist"; _id_ = plistlib.load(open(S(_ip), "rb"))
+    _id_.setdefault("LSEnvironment", {}).update(_sk_env); put(_ip, plistlib.dumps(_id_))
+    print("Skeuse Settings pane restored: Skeuse.plist + Settings.plist link + LSEnvironment (libSkeuSECompat)")
+else: warn.append(_warned_sk)
+
 transplant("System/Library/PrivateFrameworks/TelephonyUI.framework")   # iPad TelephonyUI: slide-to-unlock and slide-to-power-off slider assets (~ipad variants needed for iPad idiom)
 for _b in ("KeyboardSettings.bundle", "AccessibilitySettings.bundle", "AirPortSettings.bundle", "MobileSafariSettings.bundle", "Wallpaper.bundle", "VPNPreferences.bundle"):
     transplant(f"System/Library/PreferenceBundles/{_b}")
