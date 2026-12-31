@@ -6,7 +6,7 @@ Measured on iPad mini 3 Wi-Fi (`iPad4,7`).
 | --- | --- |
 | Boot from flash, tethered | works |
 | Display | works, correct native iPad geometry and resolution via iPad 6.1.3 SpringBoard transplant |
-| Screen rotation | works cleanly using full hardware capabilities (`default~ipad.plist` with gyroscope, accelerometer, magnetometer, and hall-effect sensor) |
+| Screen rotation | broken (does not rotate correctly yet) |
 | 32-bit programs with 4K pages | works |
 | Audio | works, microphone too |
 | Processor speed | full 1.3 GHz when needed (`device/a5s_clock.c`) |

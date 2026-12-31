@@ -34,12 +34,12 @@ After every power-off: **Start iOS 6** via `./ios6-j85m.sh boot`.
 
 | | |
 | --- | --- |
-| ✅ Works | Display, touch, GPU acceleration, sound and microphone, Wi-Fi, app installs over USB, hardware video decoding, motion sensors, screen rotation |
-| 🟡 With limits | Safari (older JS support), Bluetooth (no sound), location and compass (Wi-Fi based) |
+| ✅ Works | Display, touch, GPU acceleration, sound and microphone, Wi-Fi, app installs over USB, hardware video decoding, motion sensors |
+| 🟡 With limits | Screen rotation (still broken), Safari (older JS support), Bluetooth (no sound), location and compass (Wi-Fi based) |
 | ❌ Not yet | Touch ID, Camera, Cellular (Wi-Fi only device), Light sensor, starting without a computer |
 
 ## <b>TODO</B>
-- [x] Working Screen Rotation
+- [ ] Working Screen Rotation
 - [ ] Touch ID
 - [ ] Cameras
 
