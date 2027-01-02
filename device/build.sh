@@ -33,3 +33,11 @@ exports:
 "$B/clang" -target armv7s-apple-ios6.0 -isysroot "$SDK" -O1 -marm -fno-stack-protector -w -c device/a5s_clock.c -o "$D/k.o"; O="$(dirname "$1")/a5s_clock"
 "$B/ld" -arch armv7s -ios_version_min 6.0 -syslibroot "$SDK" -e _main -o "$O" "$D/k.o" -framework CoreFoundation -framework IOKit -lSystem 2>/dev/null
 "$B/ldid" -S "$O"
+# a5s_backboardd: backboardd launch wrapper honoring the GPU settings pane pref (j85m only installs it)
+"$B/clang" -target armv7s-apple-ios6.0 -isysroot "$SDK" -O1 -fno-stack-protector -w -c device/a5s_backboardd.c -o "$D/bbw.o"; O="$(dirname "$1")/a5s_backboardd"
+"$B/ld" -arch armv7s -ios_version_min 6.0 -syslibroot "$SDK" -e _main -o "$O" "$D/bbw.o" -framework CoreFoundation -lSystem 2>/dev/null
+"$B/ldid" -S "$O"
+# libA5sDisplayPrefs: top-level Settings > GPU settings pane controller (MobileSubstrate tweak for Preferences)
+"$B/clang" -target armv7s-apple-ios6.0 -isysroot "$SDK" -O1 -fno-stack-protector -w -c device/a5s_displayprefs.c -o "$D/adp.o"; O="$(dirname "$1")/libA5sDisplayPrefs.dylib"
+"$B/ld" -arch armv7s -dylib -ios_version_min 6.0 -install_name /usr/lib/libA5sDisplayPrefs.dylib -undefined dynamic_lookup -o "$O" "$D/adp.o" $T/ondevice/tbd/{CoreFoundation,IOKit,libSystem}.tbd 2>/dev/null
+"$B/ldid" -S "$O"

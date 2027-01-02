@@ -100,11 +100,16 @@ put(f"{LD}/com.a5s.glcd.plist", open("device/com.a5s.glcd.plist", "rb").read())
 put(f"{LD}/com.a5s.clock.plist", open("device/com.a5s.clock.plist", "rb").read()); put("usr/libexec/a5s_clock", open("work/device/a5s_clock", "rb").read(), 0o755); print("processor clock: goes by the load")
 # Load the touch fix at launch in both rendering modes. With the GPU screen on, libSkeuSECompat's copy
 # is loaded with the renderer, which can be too late for the driver's DisablePowerForUILock query.
-p = f"{LD}/com.apple.backboardd.plist"; d = plistlib.load(open(S(p), "rb")); d["EnvironmentVariables"].update(CA_NO_ACCEL="0", CA_ENABLE_OGL="1", DYLD_INSERT_LIBRARIES="/usr/lib/libA5sTouch.dylib"); put(p, plistlib.dumps(d)); print("backboardd: draws with the GPU, with the touch fix loaded at launch")
+p = f"{LD}/com.apple.backboardd.plist"; d = plistlib.load(open(S(p), "rb")); d["EnvironmentVariables"].update(CA_NO_ACCEL="0", CA_ENABLE_OGL="1", DYLD_INSERT_LIBRARIES="/usr/lib/libA5sTouch.dylib")
+# GPU on/off from Settings > Skeuse (com.skeuse.enhancements "gpu", default on): launch backboardd
+# through a5s_backboardd, which sets CA_NO_ACCEL/CA_ENABLE_OGL from that pref before exec'ing it.
+d["ProgramArguments"] = ["/usr/libexec/a5s_backboardd"]; put("usr/libexec/a5s_backboardd", open("work/device/a5s_backboardd", "rb").read(), 0o755)
+put(p, plistlib.dumps(d)); print("backboardd: draws with the GPU (Settings > Skeuse can turn it off), with the touch fix loaded at launch")
 # NOTE rotation: with GPU compositing the screen splits while rotating (backboardd logs
 # "CoreAnimation: rendering error 502" = GL_INVALID_OPERATION; glGenerateMipmap fails 0x502
 # on NPOT 1536x2048 textures in the A7 driver via iOS 6 GLEngine, verified on hardware
-# 2027-01-02). Software compositing (device/gpu-screen.sh off) rotates correctly but is slow.
+# 2027-01-02). Software compositing (Settings > Skeuse > GPU Rendering off) rotates
+# correctly but is slow; see the a5s_backboardd wrapper above.
 # Safari: the page engine and its TLS helper with our fixes (device/build_web.py), a small tweak (device/build_safari.py), and iOS 10's colour profiles: without the grey ones Google's pages end the engine.
 n = 0
 for r, _, fs in os.walk(T("System/Library/ColorSync")):
@@ -219,6 +224,17 @@ if _sk_bytes is not None and _sk_items:
     _id_.setdefault("LSEnvironment", {}).update(_sk_env); put(_ip, plistlib.dumps(_id_))
     print("Skeuse Settings pane restored: Skeuse.plist + Settings.plist link + LSEnvironment (libSkeuSECompat)")
 else: warn.append(_warned_sk)
+# Top-level Settings > GPU settings pane (outside Skeuse): controller dylib (MobileSubstrate tweak,
+# loaded by the compat tweaks loader -- LSEnvironment is cached by LaunchServices at install time,
+# so it cannot deliver live updates), its plist, and a Settings.plist entry after Skeuse's.
+put("Applications/Preferences.app/A5sDisplay.plist", plistlib.dumps({"title": "GPU settings", "items": [
+    {"cell": "PSGroupCell", "label": "GPU settings", "footerText": "GPU Rendering off uses software compositing: screen rotation works but the UI is slow. On is fast but the screen splits while rotating. Takes effect after reboot."},
+    {"cell": "PSSwitchCell", "default": True, "defaults": "com.skeuse.enhancements", "key": "gpu", "label": "GPU Rendering"}]}))
+put("Library/MobileSubstrate/DynamicLibraries/libA5sDisplayPrefs.dylib", open("work/device/libA5sDisplayPrefs.dylib", "rb").read(), 0o755)
+put("Library/MobileSubstrate/DynamicLibraries/libA5sDisplayPrefs.plist", plistlib.dumps({"Filter": {"Bundles": ["com.apple.Preferences"]}}))
+_gp = "Applications/Preferences.app/Settings.plist"; _gd = plistlib.load(open(S(_gp), "rb"))
+_gd["items"] += [{"cell": "PSLinkCell", "detail": "A5sDisplayPrefsController", "iconCache": "Settings", "label": "GPU settings"}]; put(_gp, plistlib.dumps(_gd))
+print("GPU settings pane: top-level Settings entry + libA5sDisplayPrefs (MobileSubstrate)")
 
 transplant("System/Library/PrivateFrameworks/TelephonyUI.framework")   # iPad TelephonyUI: slide-to-unlock and slide-to-power-off slider assets (~ipad variants needed for iPad idiom)
 # Preferences.framework is resources-only in the donor (no binary): add its *~ipad files the stage lacks
