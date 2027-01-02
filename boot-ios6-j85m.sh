@@ -28,4 +28,3 @@ sn=$("$B/irecovery" -q 2>/dev/null | sed -n 's/^SNON: *//p' | tr -d ' \r') || sn
 [ -z "$RD" ] || { echo "[3/4] iOS 6 ramdisk"; "$B/irecovery" -f "$RD"; "$B/irecovery" -c ramdisk; }
 echo "[3/4] DeviceTree"; "$B/irecovery" -f DeviceTree.j85m.img4; "$B/irecovery" -c devicetree
 echo "[4/4] $KC"; "$B/irecovery" -f "$KC"; "$B/irecovery" -c bootx || true
-echo ">> Sent. Photograph the text on the phone's screen. To exit: hold Power+Home until the Apple logo."
