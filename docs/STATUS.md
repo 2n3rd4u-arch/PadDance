@@ -6,7 +6,7 @@ Measured on iPad mini 3 Wi-Fi (`iPad4,7`).
 | --- | --- |
 | Boot from flash, tethered | works |
 | Display | works, correct native iPad geometry and resolution via iPad 6.1.3 SpringBoard transplant |
-| Screen rotation | broken (does not rotate correctly yet) |
+| Screen rotation | works only with software compositing (clean but slow; verified on hardware). With GPU compositing the portrait surface is drawn unrotated into landscape (bottom/dock splits, black strip) and backboardd logs CoreAnimation rendering error 502 (GL_INVALID_OPERATION). Root cause narrowed on hardware 2027-01-02: glGenerateMipmap returns 0x502 on NPOT 1536x2048 textures in the A7 AGX driver via iOS 6 GLEngine; tiling/ca_flush/detached/max-texture toggles and SB-side software rendering do not fix it. GPU remains the default for speed |
 | 32-bit programs with 4K pages | works |
 | Audio | works, microphone too |
 | Processor speed | full 1.3 GHz when needed (`device/a5s_clock.c`) |

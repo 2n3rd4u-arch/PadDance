@@ -101,6 +101,10 @@ put(f"{LD}/com.a5s.clock.plist", open("device/com.a5s.clock.plist", "rb").read()
 # Load the touch fix at launch in both rendering modes. With the GPU screen on, libSkeuSECompat's copy
 # is loaded with the renderer, which can be too late for the driver's DisablePowerForUILock query.
 p = f"{LD}/com.apple.backboardd.plist"; d = plistlib.load(open(S(p), "rb")); d["EnvironmentVariables"].update(CA_NO_ACCEL="0", CA_ENABLE_OGL="1", DYLD_INSERT_LIBRARIES="/usr/lib/libA5sTouch.dylib"); put(p, plistlib.dumps(d)); print("backboardd: draws with the GPU, with the touch fix loaded at launch")
+# NOTE rotation: with GPU compositing the screen splits while rotating (backboardd logs
+# "CoreAnimation: rendering error 502" = GL_INVALID_OPERATION; glGenerateMipmap fails 0x502
+# on NPOT 1536x2048 textures in the A7 driver via iOS 6 GLEngine, verified on hardware
+# 2027-01-02). Software compositing (device/gpu-screen.sh off) rotates correctly but is slow.
 # Safari: the page engine and its TLS helper with our fixes (device/build_web.py), a small tweak (device/build_safari.py), and iOS 10's colour profiles: without the grey ones Google's pages end the engine.
 n = 0
 for r, _, fs in os.walk(T("System/Library/ColorSync")):
